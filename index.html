@@ -526,8 +526,8 @@
     // ===== SUPABASE CONNECTION (entered in Settings → Supabase Connection) =====
     // Only the connection details are kept in this browser; business data lives in Supabase.
     const SB_CFG_KEY = "SHALMAN_MOBILE_ZONE_SUPABASE_CFG";
-    let SUPABASE_URL = "";
-    let SUPABASE_ANON_KEY = "";
+    let SUPABASE_URL = "https://latnhrznjagxqlyqrsxk.supabase.co";
+    let SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhdG5ocnpuamFneHFseXFyc3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNTgyNTYsImV4cCI6MjExMjczNDI1Nn0.KV4GKsk4xC9CpNPLvEaN-LS1vwEkSE__EnavIYVxyvk";
     try {
       const c = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
       if (c) { SUPABASE_URL = c.url || ""; SUPABASE_ANON_KEY = c.key || ""; }
