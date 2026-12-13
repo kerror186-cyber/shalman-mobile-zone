@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHALMAN MOBILE ZONE — 3D Shop Management System</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --panel: #162033;
+      --panel-top: #1e2b45;
+      --panel-2: #0b1221;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-2: #22c55e;
+      --accent-2-dark: #15803d;
+      --warn: #f59e0b;
+      --warn-dark: #b45309;
+      --danger: #ef4444;
+      --danger-dark: #b91c1c;
+      --border: #2c3e5e;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #131d33 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* 3D Inputs & Selects */
+    input, select {
+      background: linear-gradient(180deg, #080d19 0%, #0f172a 100%);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: all 0.18s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    /* 3D Buttons */
+    button {
+      background: linear-gradient(180deg, #24334d 0%, #162136 100%);
+      color: var(--text);
+      border: 1px solid #384d73;
+      border-bottom: 4px solid #0b111e;
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    button:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #60d2ff 0%, var(--accent) 100%);
+      color: #041b24;
+      border: 1px solid #7dd3fc;
+      border-bottom: 4px solid var(--accent-dark);
+    }
+    button.success {
+      background: linear-gradient(180deg, #4ade80 0%, var(--accent-2) 100%);
+      color: #03220f;
+      border: 1px solid #86efac;
+      border-bottom: 4px solid var(--accent-2-dark);
+    }
+    button.warn {
+      background: linear-gradient(180deg, #fbbf24 0%, var(--warn) 100%);
+      color: #1f1100;
+      border: 1px solid #fcd34d;
+      border-bottom: 4px solid var(--warn-dark);
+    }
+    button.danger {
+      background: linear-gradient(180deg, #f87171 0%, var(--danger) 100%);
+      color: #ffffff;
+      border: 1px solid #fca5a5;
+      border-bottom: 4px solid var(--danger-dark);
+    }
+
+    /* 3D Cards & Panels */
+    .card, .login-card, .freeze-card {
+      background: linear-gradient(160deg, var(--panel-top) 0%, var(--panel) 100%);
+      border: 1px solid #33486e;
+      border-bottom: 5px solid #090e19;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 18px 34px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* Freeze Lock Screen */
+    #freezeOverlay {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2, 6, 23, 0.96); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .freeze-card {
+      width: 100%; max-width: 440px;
+      border-color: var(--danger);
+      border-bottom-color: var(--danger-dark);
+      text-align: center;
+      padding: 28px;
+    }
+
+    /* Login Screen */
+    #loginView {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 410px; padding: 30px; text-align: center;
+    }
+    .brand-badge {
+      display: inline-block;
+      background: linear-gradient(180deg, rgba(56,189,248,0.25), rgba(56,189,248,0.1));
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.35);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 10px;
+    }
+    .form-group { text-align: left; margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input, .form-group select { width: 100%; }
+
+    /* App Layout */
+    #appView { display: none; min-height: 100vh; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 13px 20px;
+      background: linear-gradient(180deg, #1b2840 0%, #11192b 100%);
+      border-bottom: 3px solid #070b14;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .layout { display: grid; grid-template-columns: 245px 1fr; min-height: calc(100vh - 64px); }
+    .sidebar {
+      background: linear-gradient(180deg, #0e1627 0%, #080d18 100%);
+      border-right: 2px solid #1e2d4a;
+      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .nav-btn {
+      width: 100%; text-align: left;
+      background: linear-gradient(180deg, #182338 0%, #101827 100%);
+      border: 1px solid #263654;
+      border-bottom: 3px solid #070b14;
+      color: var(--muted);
+      padding: 10px 14px; border-radius: 10px;
+    }
+    .nav-btn.active {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #041b24;
+      border-color: #7dd3fc;
+      border-bottom: 4px solid #0369a1;
+      transform: translateX(3px);
+    }
+    .content { padding: 20px; overflow-x: auto; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .stat-val { font-size: 23px; font-weight: 800; margin-top: 6px; color: #ffffff; text-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #283857; padding: 10px 8px; text-align: left; vertical-align: middle; }
+    th { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+    .hidden { display: none !important; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .item-tag {
+      display: inline-block;
+      background: linear-gradient(180deg, #162238, #0c1322);
+      border: 1px solid #31466b;
+      border-bottom: 2px solid #060911;
+      border-radius: 7px; padding: 3px 8px; font-size: 12px; margin: 2px 3px 2px 0;
+    }
+
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 2px solid #1e2d4a; }
+      .nav-btn { width: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FREEZE / LOCK OVERLAY -->
+  <section id="freezeOverlay">
+    <div class="freeze-card">
+      <div class="brand-badge" style="background: rgba(239,68,68,0.2); color: #fca5a5; border-color: #ef4444;">SYSTEM FROZEN</div>
+      <h2 style="margin: 6px 0;">SHALMAN MOBILE ZONE</h2>
+      <p id="freezeReason" style="color: #fca5a5; font-size: 14px; margin-bottom: 16px;">
+        License expired or payment pending. Please clear dues to unfreeze the system.
+      </p>
+      <div class="form-group">
+        <label>Owner Unlock PIN</label>
+        <input type="password" id="ownerUnlockPin" autocomplete="new-password" placeholder="Enter Owner Unlock PIN" />
+      </div>
+      <div class="form-group">
+        <label>Extend Validity Until (Optional)</label>
+        <input type="date" id="unlockNewDate" autocomplete="off" />
+      </div>
+      <button class="success" style="width: 100%; padding: 11px;" onclick="unlockSystem()">
+        Verify Payment & Unfreeze System
+      </button>
+    </div>
+  </section>
+
+  <!-- 1. LOGIN SCREEN -->
+  <section id="loginView">
+    <div class="login-card">
+      <div class="brand-badge">3D POS • INVENTORY • IMEI • KHATA</div>
+      <h2 id="loginShopName" style="margin: 4px 0;">SHALMAN MOBILE ZONE</h2>
+      <p style="color: var(--muted); font-size: 13px; margin-bottom: 18px;">Sign in to Admin or Cashier portal</p>
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label>Role / Portal</label>
+          <select id="loginRole">
+            <option value="admin">Admin (Full Access)</option>
+            <option value="cashier">Cashier (Sales & POS)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUser" autocomplete="off" placeholder="Enter username (e.g. admin)" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" autocomplete="new-password" placeholder="Enter password (e.g. 1234)" required />
+        </div>
+        <button type="submit" class="primary" style="width: 100%; padding: 11px;">Login to SHALMAN MOBILE ZONE</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. MAIN APPLICATION -->
+  <section id="appView">
+    <header class="topbar">
+      <div>
+        <strong id="headerShopName" style="font-size: 17px;">SHALMAN MOBILE ZONE</strong>
+        <span id="roleBadge" style="margin-left: 8px; font-size: 12px; color: var(--accent);"></span>
+        <span id="licenseBadge" style="margin-left: 8px; font-size: 12px; color: var(--muted);"></span>
+        <span id="dbStatusBadge" style="margin-left: 8px; font-size: 11px; color: #fbbf24;">● Local Backup</span>
+      </div>
+      <div class="row-actions">
+        <button class="success" onclick="exportData()">Download Backup</button>
+        <select id="dateFilter" onchange="renderDashboard()">
+          <option value="all">All Records</option>
+          <option value="today">Today</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <div id="tab-dashboard" class="tab-panel">
+          <h3>Dashboard Overview</h3>
+          <div class="grid-4">
+            <div class="card stat-card"><small style="color:var(--muted)">Total Revenue</small><div class="stat-val" id="statRevenue">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Net Profit</small><div class="stat-val" id="statProfit">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Inventory Stock Value</small><div class="stat-val" id="statStockVal">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Receivables (Khata)</small><div class="stat-val" id="statReceivable">Rs. 0</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Low Stock Alerts</h4>
+              <ul id="lowStockList" style="padding-left: 18px; margin: 8px 0;"></ul>
+            </div>
+            <div class="card">
+              <h4>Top Selling Items</h4>
+              <ul id="topSellerList" style="padding-left: 18px; margin: 8px 0;"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- POS BILLING -->
+        <div id="tab-pos" class="tab-panel hidden">
+          <h3>Point of Sale (POS)</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Select Stock Item</h4>
+              <div class="row-actions" style="margin-bottom: 10px;">
+                <input type="text" id="posSearch" autocomplete="off" placeholder="Scan barcode or search model/IMEI..." oninput="renderPosCatalog()" style="flex:1" />
+                <button class="primary" onclick="switchTab('inventory')">+ Add New Stock</button>
+              </div>
+              <table>
+                <thead><tr><th>Item</th><th>IMEI</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+                <tbody id="posCatalogBody"></tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h4>Current Bill & Checkout</h4>
+              <table>
+                <thead><tr><th>Item</th><th>Qty</th><th>Rate (Rs.)</th><th>Total</th><th></th></tr></thead>
+                <tbody id="cartBody"></tbody>
+              </table>
+              <div style="margin-top: 12px;" class="grid-2">
+                <div class="form-group"><label>Customer Name</label><input id="posCustName" autocomplete="off" placeholder="Walk-in / Customer Name" /></div>
+                <div class="form-group"><label>Phone (for WhatsApp Khata)</label><input id="posCustPhone" autocomplete="off" placeholder="03001234567" /></div>
+                <div class="form-group"><label>Discount (Rs.)</label><input type="number" id="posDiscount" autocomplete="off" placeholder="0" oninput="renderCart()" /></div>
+                <div class="form-group"><label>Amount Paid Now (Rs.)</label><input type="number" id="posPaid" autocomplete="off" placeholder="0" oninput="renderCart()" /></div>
+              </div>
+              <p>Subtotal: <strong id="cartSubtotal">Rs. 0</strong> | Net Payable: <strong id="cartNet">Rs. 0</strong> | Balance Due: <strong id="cartDue">Rs. 0</strong></p>
+              <div class="row-actions">
+                <button class="success" onclick="completeSale()">Complete Sale & Print</button>
+                <button class="warn" onclick="saveDraft()">Save Draft</button>
+              </div>
+              <div id="draftBox" style="margin-top: 12px; font-size: 13px; color: var(--muted);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SALES HISTORY -->
+        <div id="tab-sales" class="tab-panel hidden">
+          <h3>Sales History & Returns</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Items Taken</th>
+                <th>Net</th>
+                <th>Paid</th>
+                <th>Due</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+          <div id="partialReturnPanel" class="card hidden" style="margin-top: 14px;"></div>
+        </div>
+
+        <!-- INVENTORY & BARCODE -->
+        <div id="tab-inventory" class="tab-panel hidden">
+          <h3>Inventory — Add & Remove Stock</h3>
+          <div class="card" style="margin-bottom: 14px;">
+            <h4>Add Stock</h4>
+            <form autocomplete="off" onsubmit="event.preventDefault(); addProduct();">
+              <div class="row-actions">
+                <input id="invName" autocomplete="off" placeholder="Product / Model Name" />
+                <select id="invCategory">
+                  <option>Screens</option>
+                  <option>Smartphones</option>
+                  <option>Accessories</option>
+                  <option>Tablets</option>
+                  <option>Smart Watches</option>
+                </select>
+                <input id="invImei" autocomplete="off" placeholder="IMEI / Barcode / Code" />
+                <input type="number" id="invCost" autocomplete="off" placeholder="Cost Price (Rs.)" />
+                <input type="number" id="invPrice" autocomplete="off" placeholder="Sale Price (Rs.)" />
+                <input type="number" id="invQty" autocomplete="off" placeholder="Qty" />
+                <input type="number" id="invWarranty" autocomplete="off" placeholder="Warranty (Days)" />
+                <button type="submit" class="success">Add Stock</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <table>
+              <thead><tr><th>Name</th><th>Category</th><th>IMEI/Code</th><th>Cost</th><th>Price</th><th>Qty</th><th>Actions</th></tr></thead>
+              <tbody id="inventoryBody"></tbody>
+            </table>
+            <div id="barcodePreview" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <!-- ACCOUNTS / KHATA -->
+        <div id="tab-accounts" class="tab-panel hidden">
+          <h3>Customer Accounts (Khata) & Due Payments</h3>
+          <table>
+            <thead><tr><th>Customer</th><th>Phone</th><th>Balance Due</th><th>Actions</th></tr></thead>
+            <tbody id="accountsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- PURCHASES & BUYBACK -->
+        <div id="tab-purchases" class="tab-panel hidden">
+          <h3>Supplier Purchases & Customer Buyback</h3>
+          <div class="card">
+            <div class="row-actions">
+              <select id="purType"><option value="Buyback">Customer Buyback</option><option value="Supplier">Supplier Purchase</option></select>
+              <input id="purParty" autocomplete="off" placeholder="Customer or Supplier Name" />
+              <input id="purItem" autocomplete="off" placeholder="Phone / Item & IMEI" />
+              <input type="number" id="purAmount" autocomplete="off" placeholder="Amount (Rs.)" />
+              <button class="primary" onclick="addPurchase()">Record Purchase</button>
+            </div>
+            <table>
+              <thead><tr><th>Type</th><th>Party</th><th>Item</th><th>Amount</th></tr></thead>
+              <tbody id="purchasesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- EXPENSES -->
+        <div id="tab-expenses" class="tab-panel hidden">
+          <h3>Daily Shop Expenses</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="expReason" autocomplete="off" placeholder="Expense reason (e.g., Rent, Tea, Bill)" />
+              <input type="number" id="expAmount" autocomplete="off" placeholder="Amount (Rs.)" />
+              <button class="danger" onclick="addExpense()">Add Expense</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Reason</th><th>Amount</th></tr></thead>
+              <tbody id="expensesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- WARRANTY & IMEI CHECK -->
+        <div id="tab-warranty" class="tab-panel hidden">
+          <h3>IMEI & Warranty Checker</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="imeiQuery" autocomplete="off" placeholder="Enter IMEI number to check stock or warranty..." style="flex:1" />
+              <button class="primary" onclick="checkImei()">Check IMEI</button>
+            </div>
+            <div id="imeiResult" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <!-- INSTALLMENTS -->
+        <div id="tab-installments" class="tab-panel hidden">
+          <h3>Installment Plans</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="instName" autocomplete="off" placeholder="Customer Name" />
+              <input id="instPhone" autocomplete="off" placeholder="Phone" />
+              <input type="number" id="instTotal" autocomplete="off" placeholder="Total Price (Rs.)" />
+              <input type="number" id="instAdvance" autocomplete="off" placeholder="Advance (Rs.)" />
+              <input type="number" id="instMonths" autocomplete="off" placeholder="Months" />
+              <button class="primary" onclick="createInstallment()">Create Plan</button>
+            </div>
+            <table>
+              <thead><tr><th>Customer</th><th>Total</th><th>Advance</th><th>Months</th><th>Monthly Due</th></tr></thead>
+              <tbody id="installmentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SETTINGS & FREEZE CONTROL -->
+        <div id="tab-settings" class="tab-panel hidden">
+          <h3>SHALMAN MOBILE ZONE — Settings & License Freeze Control</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Shop & Backup Settings</h4>
+              <div class="form-group">
+                <label>Shop Name</label>
+                <input id="cfgShopName" autocomplete="off" placeholder="SHALMAN MOBILE ZONE" />
+              </div>
+              <div class="row-actions">
+                <button class="primary" onclick="saveSettings()">Save Shop Name</button>
+                <button class="success" onclick="exportData()">Download Backup</button>
+                <button onclick="document.getElementById('restoreFile').click()">Restore Backup</button>
+                <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="importBackup(event)" />
+                <button class="danger" onclick="resetDemoData()">Reset Demo Data</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h4>6-Month Payment / Software Freeze Control</h4>
+              <div class="form-group">
+                <label>Payment Due / Expiry Date</label>
+                <input type="date" id="cfgExpiryDate" autocomplete="off" />
+              </div>
+              <p style="font-size:13px; color:var(--muted);">
+                If payment is not received by the expiry date, or if you click <strong>Freeze Now</strong>, the entire system freezes until unlocked with your Owner PIN.
+              </p>
+              <div class="row-actions">
+                <button class="primary" onclick="saveLicenseDate()">Save Expiry Date</button>
+                <button class="warn" onclick="extendSixMonths()">Extend +6 Months</button>
+                <button class="danger" onclick="freezeNow()">Freeze Now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <script>
+    const SESSION_KEY = "SHALMAN_MOBILE_ZONE_SESSION_V1";
+    const FALLBACK_KEY = "SHALMAN_MOBILE_ZONE_DB_V4";
+    const OWNER_UNLOCK_PIN = "SMZ-OWNER-2026";
+
+    // Supabase config
+    const SUPABASE_URL = "https://orgvdqflkxsinnztdhrpq.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable__yzbUdCupDI-k4YIy33Cig_jm-8hOeR";
+    const SUPABASE_TABLE = "shop_db";
+    const SUPABASE_ROW_ID = "main";
+
+    const hasSupabaseConfig = () =>
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("YOUR_PROJECT_REF") &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+
+    const formatRs = (num) => "Rs. " + Number(num || 0).toLocaleString();
+
+    const TABS = [
+      { id: "dashboard", label: "Dashboard", adminOnly: false },
+      { id: "pos", label: "POS Billing", adminOnly: false },
+      { id: "sales", label: "Sales History", adminOnly: false },
+      { id: "inventory", label: "Inventory & Barcode", adminOnly: true },
+      { id: "accounts", label: "Accounts (Khata)", adminOnly: false },
+      { id: "purchases", label: "Purchases & Buyback", adminOnly: true },
+      { id: "expenses", label: "Expenses", adminOnly: true },
+      { id: "warranty", label: "IMEI & Warranty", adminOnly: false },
+      { id: "installments", label: "Installments", adminOnly: false },
+      { id: "settings", label: "Settings", adminOnly: true }
+    ];
+
+    function sixMonthsFromNowISO() {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 6);
+      return d.toISOString().slice(0, 10);
+    }
+
+    const defaultDb = () => ({
+      shopName: "SHALMAN MOBILE ZONE",
+      session: null,
+      license: {
+        frozen: false,
+        expiryDate: sixMonthsFromNowISO()
+      },
+      products: [
+        { id: 1, name: "X567", category: "Screens", imei: "SCR-X567", cost: 2200, price: 3000, qty: 5, sold: 0, warrantyDays: 15 },
+        { id: 2, name: "iPhone 13 128GB", category: "Smartphones", imei: "356789101112131", cost: 135000, price: 145000, qty: 4, sold: 2, warrantyDays: 30 },
+        { id: 3, name: "33W Fast Charger", category: "Accessories", imei: "ACC-33W-001", cost: 1100, price: 1800, qty: 3, sold: 14, warrantyDays: 15 }
+      ],
+      sales: [],
+      drafts: [],
+      purchases: [],
+      expenses: [],
+      installments: []
+    });
+
+    let db = JSON.parse(localStorage.getItem(FALLBACK_KEY)) || defaultDb();
+    db.session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null") || db.session;
+    if (!db.license) db.license = { frozen: false, expiryDate: sixMonthsFromNowISO() };
+    let cart = [];
+
+    function setDbBadge(text, color) {
+      const badge = document.getElementById("dbStatusBadge");
+      if (badge) {
+        badge.textContent = text;
+        badge.style.color = color;
+      }
+    }
+
+    function saveDb() {
+      localStorage.setItem(FALLBACK_KEY, JSON.stringify(db));
+      if (db.session) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(db.session));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+
+      if (!hasSupabaseConfig()) {
+        setDbBadge("● Local Backup", "#fbbf24");
+        return;
+      }
+
+      const payloadToStore = { ...db, session: null };
+      fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=id`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Prefer: "resolution=merge-duplicates,return=minimal"
+        },
+        body: JSON.stringify([{ id: SUPABASE_ROW_ID, data: payloadToStore }])
+      })
+        .then((res) => {
+          if (res.ok) {
+            setDbBadge("● Supabase Saved", "#4ade80");
+          } else {
+            setDbBadge("● Local Backup", "#fbbf24");
+          }
+        })
+        .catch(() => {
+          setDbBadge("● Local Backup", "#fbbf24");
+        });
+    }
+
+    async function hydrateFromDatabase() {
+      if (!hasSupabaseConfig()) {
+        setDbBadge("● Local Backup", "#fbbf24");
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(SUPABASE_ROW_ID)}&select=data`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          const remoteData = rows?.[0]?.data;
+          if (remoteData && typeof remoteData === "object") {
+            const currentSession = db.session;
+            db = { ...defaultDb(), ...remoteData };
+            if (!db.license) db.license = { frozen: false, expiryDate: sixMonthsFromNowISO() };
+            db.session = currentSession;
+            localStorage.setItem(FALLBACK_KEY, JSON.stringify(db));
+            setDbBadge("● Supabase Connected", "#4ade80");
+            return;
+          }
+        }
+        setDbBadge("● Local Backup", "#fbbf24");
+      } catch (e) {
+        console.warn("Running with local fallback storage");
+        setDbBadge("● Local Backup", "#fbbf24");
+      }
+    }
+
+    function clearFields(ids) {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+    }
+
+    function isExpired() {
+      if (!db.license.expiryDate) return false;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      return todayStr > db.license.expiryDate;
+    }
+
+    function enforceFreezeState() {
+      const overlay = document.getElementById("freezeOverlay");
+      const reasonEl = document.getElementById("freezeReason");
+      const expired = isExpired();
+
+      if (db.license.frozen || expired) {
+        reasonEl.textContent = db.license.frozen
+          ? "Software manually frozen due to pending payment."
+          : `License period ended on ${db.license.expiryDate}. Please clear payment to unfreeze.`;
+        overlay.style.display = "flex";
+      } else {
+        overlay.style.display = "none";
+      }
+
+      const badge = document.getElementById("licenseBadge");
+      if (badge) {
+        badge.textContent = `| Valid Until: ${db.license.expiryDate || "N/A"}`;
+      }
+    }
+
+    function freezeNow() {
+      db.license.frozen = true;
+      saveDb();
+      enforceFreezeState();
+    }
+
+    function saveLicenseDate() {
+      const val = document.getElementById("cfgExpiryDate").value;
+      if (!val) return alert("Select a valid expiry date.");
+      db.license.expiryDate = val;
+      if (val >= new Date().toISOString().slice(0, 10)) {
+        db.license.frozen = false;
+      }
+      saveDb();
+      enforceFreezeState();
+      alert("License expiry date updated to " + val);
+    }
+
+    function extendSixMonths() {
+      const base = db.license.expiryDate ? new Date(db.license.expiryDate) : new Date();
+      if (isNaN(base.getTime()) || base < new Date()) base.setTime(Date.now());
+      base.setMonth(base.getMonth() + 6);
+      const nextDate = base.toISOString().slice(0, 10);
+      db.license.expiryDate = nextDate;
+      db.license.frozen = false;
+      saveDb();
+      document.getElementById("cfgExpiryDate").value = nextDate;
+      enforceFreezeState();
+      alert("Extended validity by 6 months. New expiry date: " + nextDate);
+    }
+
+    function unlockSystem() {
+      const pin = document.getElementById("ownerUnlockPin").value.trim();
+      if (pin !== OWNER_UNLOCK_PIN) {
+        return alert("Invalid Owner Unlock PIN.");
+      }
+      const newDate = document.getElementById("unlockNewDate").value;
+      if (newDate) {
+        db.license.expiryDate = newDate;
+      } else if (isExpired()) {
+        db.license.expiryDate = sixMonthsFromNowISO();
+      }
+      db.license.frozen = false;
+      clearFields(["ownerUnlockPin", "unlockNewDate"]);
+      saveDb();
+      enforceFreezeState();
+      alert("System unfrozen successfully.");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const role = document.getElementById("loginRole").value;
+      const user = document.getElementById("loginUser").value.trim();
+      db.session = { role, user };
+      clearFields(["loginUser", "loginPass"]);
+      saveDb();
+      enterApp();
+    });
+
+    function enterApp() {
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appView").style.display = "block";
+      document.getElementById("headerShopName").textContent = db.shopName;
+      document.getElementById("roleBadge").textContent = `[${db.session.role.toUpperCase()} - ${db.session.user}]`;
+      enforceFreezeState();
+      buildSidebar();
+      switchTab("dashboard");
+    }
+
+    function logout() {
+      db.session = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.setItem(FALLBACK_KEY, JSON.stringify(db));
+      location.reload();
+    }
+
+    function buildSidebar() {
+      const sb = document.getElementById("sidebar");
+      sb.innerHTML = "";
+      TABS.filter(t => !t.adminOnly || db.session.role === "admin").forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "nav-btn" + (idx === 0 ? " active" : "");
+        btn.dataset.tab = t.id;
+        btn.textContent = t.label;
+        btn.onclick = () => switchTab(t.id);
+        sb.appendChild(btn);
+      });
+    }
+
+    function switchTab(tabId) {
+      enforceFreezeState();
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + tabId).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+
+      if (tabId === "dashboard") renderDashboard();
+      if (tabId === "pos") { renderPosCatalog(); renderCart(); renderDrafts(); }
+      if (tabId === "sales") { document.getElementById("partialReturnPanel").classList.add("hidden"); renderSales(); }
+      if (tabId === "inventory") renderInventory();
+      if (tabId === "accounts") renderAccounts();
+      if (tabId === "purchases") renderPurchases();
+      if (tabId === "expenses") renderExpenses();
+      if (tabId === "installments") renderInstallments();
+      if (tabId === "settings") {
+        document.getElementById("cfgShopName").value = db.shopName;
+        document.getElementById("cfgExpiryDate").value = db.license.expiryDate || "";
+      }
+    }
+
+    function inFilter(isoDate) {
+      const mode = document.getElementById("dateFilter").value;
+      if (mode === "all") return true;
+      const d = new Date(isoDate);
+      const now = new Date();
+      if (mode === "today") return d.toDateString() === now.toDateString();
+      if (mode === "month") return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      return true;
+    }
+
+    function renderDashboard() {
+      const activeSales = db.sales.filter(s => s.status !== "Returned" && inFilter(s.date));
+      const revenue = activeSales.reduce((sum, s) => sum + s.net, 0);
+      const cogs = activeSales.reduce((sum, s) => sum + s.cogs, 0);
+      const expTotal = db.expenses.filter(x => inFilter(x.date)).reduce((sum, x) => sum + x.amount, 0);
+      const profit = revenue - cogs - expTotal;
+      const stockVal = db.products.reduce((sum, p) => sum + (p.cost * p.qty), 0);
+      const receivable = db.sales.filter(s => s.status !== "Returned").reduce((sum, s) => sum + Math.max(0, s.due), 0);
+
+      document.getElementById("statRevenue").textContent = formatRs(revenue);
+      document.getElementById("statProfit").textContent = formatRs(profit);
+      document.getElementById("statStockVal").textContent = formatRs(stockVal);
+      document.getElementById("statReceivable").textContent = formatRs(receivable);
+
+      const lowList = document.getElementById("lowStockList");
+      const lowItems = db.products.filter(p => p.qty <= 3);
+      lowList.innerHTML = lowItems.length
+        ? lowItems.map(p => `<li>${p.name} (${p.category}) — <strong>${p.qty} left</strong></li>`).join("")
+        : "<li>All stock levels healthy</li>";
+
+      const topList = document.getElementById("topSellerList");
+      const sorted = [...db.products].sort((a, b) => b.sold - a.sold).slice(0, 5);
+      topList.innerHTML = sorted.map(p => `<li>${p.name} — <strong>${p.sold} sold</strong></li>`).join("");
+    }
+
+    function renderPosCatalog() {
+      const q = document.getElementById("posSearch").value.toLowerCase().trim();
+      const body = document.getElementById("posCatalogBody");
+      const matches = db.products.filter(p =>
+        p.qty > 0 && (!q || p.name.toLowerCase().includes(q) || p.imei.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+      );
+      body.innerHTML = matches.map(p => `
+        <tr>
+          <td>${p.name} <small style="color:var(--muted)">(${p.category})</small></td>
+          <td>${p.imei}</td>
+          <td><strong>${formatRs(p.price)}</strong></td>
+          <td>${p.qty}</td>
+          <td><button class="primary" onclick="addToCart(${p.id})">Add</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function addToCart(prodId) {
+      const prod = db.products.find(p => p.id === prodId);
+      if (!prod || prod.qty <= 0) return;
+      const existing = cart.find(c => c.id === prodId);
+      if (existing) {
+        if (existing.qty < prod.qty) existing.qty++;
+      } else {
+        cart.push({ id: prod.id, name: prod.name, imei: prod.imei, qty: 1, returnedQty: 0, price: prod.price, cost: prod.cost });
+      }
+      renderCart();
+    }
+
+    function renderCart() {
+      const body = document.getElementById("cartBody");
+      body.innerHTML = cart.map((c, idx) => `
+        <tr>
+          <td>${c.name}</td>
+          <td><input type="number" min="1" value="${c.qty}" style="width:65px" onchange="cart[${idx}].qty=Math.max(1,Number(this.value));renderCart()" /></td>
+          <td><input type="number" value="${c.price}" style="width:95px" onchange="cart[${idx}].price=Number(this.value);renderCart()" /></td>
+          <td><strong>${formatRs(c.qty * c.price)}</strong></td>
+          <td><button class="danger" onclick="cart.splice(${idx},1);renderCart()">x</button></td>
+        </tr>
+      `).join("");
+
+      const subtotal = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const discount = Number(document.getElementById("posDiscount").value || 0);
+      const net = Math.max(0, subtotal - discount);
+      const paid = Number(document.getElementById("posPaid").value || 0);
+      const due = Math.max(0, net - paid);
+
+      document.getElementById("cartSubtotal").textContent = formatRs(subtotal);
+      document.getElementById("cartNet").textContent = formatRs(net);
+      document.getElementById("cartDue").textContent = formatRs(due);
+    }
+
+    function saveDraft() {
+      if (!cart.length) return alert("Cart is empty.");
+      db.drafts.push({
+        id: Date.now(),
+        items: cart.map(x => ({ ...x })),
+        cust: document.getElementById("posCustName").value.trim() || "Walk-in"
+      });
+      cart = [];
+      clearFields(["posCustName", "posCustPhone", "posDiscount", "posPaid"]);
+      saveDb();
+      renderCart();
+      renderDrafts();
+    }
+
+    function renderDrafts() {
+      const box = document.getElementById("draftBox");
+      if (!db.drafts.length) { box.textContent = "No saved drafts."; return; }
+      box.innerHTML = "<strong>Drafts:</strong> " + db.drafts.map((d, i) =>
+        `<button onclick="restoreDraft(${i})">${d.cust} (${d.items.length} items)</button>`
+      ).join(" ");
+    }
+
+    function restoreDraft(i) {
+      cart = db.drafts[i].items;
+      db.drafts.splice(i, 1);
+      saveDb();
+      renderCart();
+      renderDrafts();
+    }
+
+    function completeSale() {
+      if (!cart.length) return alert("Add items to cart first.");
+      const custName = document.getElementById("posCustName").value.trim() || "Walk-in Customer";
+      const custPhone = document.getElementById("posCustPhone").value.trim();
+      const subtotal = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const discount = Number(document.getElementById("posDiscount").value || 0);
+      const net = Math.max(0, subtotal - discount);
+      const paidInput = document.getElementById("posPaid").value;
+      const paid = paidInput === "" ? net : Number(paidInput);
+      const due = Math.max(0, net - paid);
+      const cogs = cart.reduce((s, c) => s + c.qty * c.cost, 0);
+
+      cart.forEach(item => {
+        if (!item.isQuick) {
+          const p = db.products.find(x => x.id === item.id);
+          if (p) { p.qty = Math.max(0, p.qty - item.qty); p.sold += item.qty; }
+        }
+      });
+
+      const sale = {
+        inv: "SMZ-" + String(db.sales.length + 1001),
+        date: new Date().toISOString(),
+        custName, custPhone,
+        items: cart.map(x => ({ ...x, returnedQty: 0 })),
+        net, paid, due, cogs,
+        status: due > 0 ? "Credit / Khata" : "Completed"
+      };
+
+      db.sales.unshift(sale);
+      saveDb();
+      printReceipt(sale);
+      cart = [];
+      clearFields(["posSearch", "posCustName", "posCustPhone", "posDiscount", "posPaid"]);
+      renderCart();
+      renderPosCatalog();
+    }
+
+    function printReceipt(sale) {
+      const win = window.open("", "_blank", "width=360,height=540");
+      win.document.write(`
+        <h3>${db.shopName}</h3>
+        <p>Invoice: ${sale.inv}<br/>Customer: ${sale.custName}<br/>Date: ${new Date(sale.date).toLocaleString()}</p>
+        <hr/>
+        ${sale.items.map(i => {
+          const activeQty = Math.max(0, i.qty - (i.returnedQty || 0));
+          return `<div>${i.name} x${activeQty} (Ret: ${i.returnedQty || 0}) = ${formatRs(activeQty * i.price)}</div>`;
+        }).join("")}
+        <hr/>
+        <p>Net Total: <strong>${formatRs(sale.net)}</strong><br/>Paid: ${formatRs(sale.paid)}<br/>Balance Due: ${formatRs(sale.due)}</p>
+        <p>Thank you for shopping at ${db.shopName}!</p>
+      `);
+      win.print();
+    }
+
+    function renderSales() {
+      const body = document.getElementById("salesBody");
+      body.innerHTML = db.sales.map((s, idx) => {
+        const itemsHtml = s.items.map(i => {
+          const ret = i.returnedQty || 0;
+          const active = Math.max(0, i.qty - ret);
+          return `<span class="item-tag">${i.name}: taken <strong>${i.qty}</strong>${ret > 0 ? ` (ret ${ret}, net ${active})` : ""}</span>`;
+        }).join(" ");
+
+        return `
+          <tr>
+            <td>${s.inv}</td>
+            <td>${new Date(s.date).toLocaleDateString()}</td>
+            <td>${s.custName}</td>
+            <td>${itemsHtml}</td>
+            <td><strong>${formatRs(s.net)}</strong></td>
+            <td>${formatRs(s.paid)}</td>
+            <td><strong>${formatRs(s.due)}</strong></td>
+            <td>${s.status}</td>
+            <td class="row-actions">
+              <button onclick='printReceipt(db.sales[${idx}])'>Receipt</button>
+              ${s.status !== "Returned" ? `<button class="warn" onclick="openPartialReturn(${idx})">Partial Return</button>` : ""}
+              ${s.status !== "Returned" ? `<button class="danger" onclick="returnSale(${idx})">Return All</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openPartialReturn(saleIdx) {
+      const s = db.sales[saleIdx];
+      const panel = document.getElementById("partialReturnPanel");
+      panel.classList.remove("hidden");
+
+      const rowsHtml = s.items.map((item, itemIdx) => {
+        const alreadyRet = item.returnedQty || 0;
+        const maxReturnable = Math.max(0, item.qty - alreadyRet);
+        return `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.qty}</td>
+            <td>${alreadyRet}</td>
+            <td>${formatRs(item.price)}</td>
+            <td>
+              <input type="number" id="retQty-${itemIdx}" autocomplete="off" min="0" max="${maxReturnable}" placeholder="0" style="width:75px" ${maxReturnable === 0 ? "disabled" : ""} />
+              <small style="color:var(--muted)">/ max ${maxReturnable}</small>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <h4>Partial Return — Invoice ${s.inv} (${s.custName})</h4>
+        <table>
+          <thead><tr><th>Item</th><th>Taken</th><th>Already Returned</th><th>Rate</th><th>Return Qty Now</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="row-actions" style="margin-top: 12px;">
+          <button class="primary" onclick="applyPartialReturn(${saleIdx})">Confirm Return</button>
+          <button onclick="document.getElementById('partialReturnPanel').classList.add('hidden')">Cancel</button>
+        </div>
+      `;
+    }
+
+    function applyPartialReturn(saleIdx) {
+      const s = db.sales[saleIdx];
+      let returnedValue = 0;
+      let returnedCogs = 0;
+      let totalRetNow = 0;
+
+      s.items.forEach((item, itemIdx) => {
+        const alreadyRet = item.returnedQty || 0;
+        const maxReturnable = Math.max(0, item.qty - alreadyRet);
+        const inp = document.getElementById("retQty-" + itemIdx);
+        const retNow = Math.min(maxReturnable, Math.max(0, Number(inp ? inp.value : 0)));
+
+        if (retNow > 0) {
+          item.returnedQty = alreadyRet + retNow;
+          totalRetNow += retNow;
+          returnedValue += retNow * item.price;
+          returnedCogs += retNow * (item.cost || 0);
+
+          if (!item.isQuick) {
+            const prod = db.products.find(p => p.id === item.id);
+            if (prod) {
+              prod.qty += retNow;
+              prod.sold = Math.max(0, prod.sold - retNow);
+            }
+          }
+        }
+      });
+
+      if (totalRetNow === 0) return alert("Enter return quantity for at least one item.");
+
+      s.net = Math.max(0, s.net - returnedValue);
+      s.cogs = Math.max(0, s.cogs - returnedCogs);
+
+      if (s.due >= returnedValue) {
+        s.due -= returnedValue;
+      } else {
+        const leftover = returnedValue - s.due;
+        s.due = 0;
+        s.paid = Math.max(0, s.paid - leftover);
+      }
+
+      const allReturned = s.items.every(i => (i.returnedQty || 0) >= i.qty);
+      s.status = allReturned ? "Returned" : (s.due > 0 ? "Partial Return / Due" : "Partial Return");
+
+      saveDb();
+      document.getElementById("partialReturnPanel").classList.add("hidden");
+      renderSales();
+      renderDashboard();
+    }
+
+    function returnSale(idx) {
+      const s = db.sales[idx];
+      s.status = "Returned";
+      s.net = 0;
+      s.due = 0;
+      s.cogs = 0;
+      s.items.forEach(item => {
+        const unreturned = Math.max(0, item.qty - (item.returnedQty || 0));
+        item.returnedQty = item.qty;
+        if (!item.isQuick && unreturned > 0) {
+          const p = db.products.find(x => x.id === item.id);
+          if (p) { p.qty += unreturned; p.sold = Math.max(0, p.sold - unreturned); }
+        }
+      });
+      saveDb();
+      renderSales();
+      renderDashboard();
+    }
+
+    function addProduct() {
+      const nameInput = document.getElementById("invName");
+      const catInput = document.getElementById("invCategory");
+      const imeiInput = document.getElementById("invImei");
+      const costInput = document.getElementById("invCost");
+      const priceInput = document.getElementById("invPrice");
+      const qtyInput = document.getElementById("invQty");
+      const warInput = document.getElementById("invWarranty");
+
+      const name = nameInput.value.trim();
+      const category = catInput.value;
+      const imeiRaw = imeiInput.value.trim();
+      const addQty = Number(qtyInput.value || 0);
+      const cost = Number(costInput.value || 0);
+      const price = Number(priceInput.value || 0);
+      const warrantyDays = Number(warInput.value || 0);
+
+      if (!name) return alert("Enter product/model name.");
+      if (addQty <= 0) return alert("Enter valid quantity.");
+
+      const existing = db.products.find(p =>
+        (p.name.toLowerCase() === name.toLowerCase() && p.category.toLowerCase() === category.toLowerCase()) ||
+        (imeiRaw && p.imei.toLowerCase() === imeiRaw.toLowerCase())
+      );
+
+      if (existing) {
+        existing.qty += addQty;
+        if (cost > 0) existing.cost = cost;
+        if (price > 0) existing.price = price;
+        if (warInput.value !== "") existing.warrantyDays = warrantyDays;
+      } else {
+        db.products.push({
+          id: Date.now(),
+          name,
+          category,
+          imei: imeiRaw || ("SMZ-" + Math.floor(100000 + Math.random() * 900000)),
+          cost,
+          price,
+          qty: addQty,
+          sold: 0,
+          warrantyDays
+        });
+      }
+
+      saveDb();
+      clearFields(["invName", "invImei", "invCost", "invPrice", "invQty", "invWarranty"]);
+      nameInput.focus();
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const body = document.getElementById("inventoryBody");
+      body.innerHTML = db.products.map((p, idx) => `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td>${p.imei}</td>
+          <td>${formatRs(p.cost)}</td>
+          <td><strong>${formatRs(p.price)}</strong></td>
+          <td><strong>${p.qty}</strong></td>
+          <td class="row-actions">
+            <button class="warn" onclick="reduceProductQty(${idx})">-1 Qty</button>
+            <button onclick="showBarcode(${idx})">Barcode</button>
+            <button class="danger" onclick="deleteProduct(${idx})">Remove Item</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function reduceProductQty(idx) {
+      const p = db.products[idx];
+      if (!p) return;
+      if (p.qty > 1) {
+        p.qty -= 1;
+      } else {
+        db.products.splice(idx, 1);
+      }
+      saveDb();
+      renderInventory();
+    }
+
+    function deleteProduct(idx) {
+      db.products.splice(idx, 1);
+      saveDb();
+      renderInventory();
+    }
+
+    function showBarcode(idx) {
+      const p = db.products[idx];
+      document.getElementById("barcodePreview").innerHTML = `
+        <div class="card" style="display:inline-block; background:#fff; color:#000; text-align:center;">
+          <strong>${db.shopName}</strong><br/>
+          <small>${p.name} — ${formatRs(p.price)}</small><br/>
+          <div style="font-family:'Libre Barcode 39', monospace; letter-spacing:4px; font-size:28px; margin:6px 0;">*${p.imei}*</div>
+          <code style="color:#000">${p.imei}</code>
+        </div>
+      `;
+    }
+
+    function renderAccounts() {
+      const map = new Map();
+      db.sales.filter(s => s.status !== "Returned" && s.due > 0).forEach(s => {
+        const key = s.custName.toLowerCase() + "|" + (s.custPhone || "");
+        const prev = map.get(key) || { name: s.custName, phone: s.custPhone || "", due: 0 };
+        prev.due += s.due;
+        map.set(key, prev);
+      });
+      const list = [...map.values()];
+
+      document.getElementById("accountsBody").innerHTML = list.length
+        ? list.map(a => {
+            const respectfulMsg =
+              `Assalam-o-Alaikum,\n` +
+              `Dear ${a.name},\n\n` +
+              `Hope you are doing well. This is a gentle reminder from *${db.shopName}* regarding your pending balance of *${formatRs(a.due)}*.\n\n` +
+              `Kindly clear your due amount at your earliest convenience. Thank you for your trust and continued support!\n\n` +
+              `Warm regards,\n*${db.shopName}*`;
+            const msg = encodeURIComponent(respectfulMsg);
+            const cleanPhone = a.phone.replace(/\D/g, "");
+            const encodedName = encodeURIComponent(a.name);
+            const encodedPhone = encodeURIComponent(a.phone);
+            return `
+              <tr>
+                <td>${a.name}</td>
+                <td>${a.phone || "-"}</td>
+                <td><strong>${formatRs(a.due)}</strong></td>
+                <td class="row-actions">
+                  <button class="primary" onclick="collectDue('${encodedName}', '${encodedPhone}', ${a.due})">Receive Payment</button>
+                  <a target="_blank" href="https://wa.me/${cleanPhone}?text=${msg}"><button class="success">WhatsApp</button></a>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="4" style="color:var(--muted)">No pending due balances.</td></tr>`;
+    }
+
+    function collectDue(encodedName, encodedPhone, totalDue) {
+      const name = decodeURIComponent(encodedName);
+      const phone = decodeURIComponent(encodedPhone);
+      const raw = prompt(`Dear ${name} — Total Due: ${formatRs(totalDue)}\nEnter received amount in Rs. (full or partial):`);
+      if (raw === null) return;
+      let amount = Number(raw);
+      if (isNaN(amount) || amount <= 0) return alert("Enter a valid amount greater than Rs. 0.");
+      if (amount > totalDue) amount = totalDue;
+
+      let remainingToApply = amount;
+      db.sales.forEach(s => {
+        if (remainingToApply <= 0) return;
+        const sameCust = s.custName.toLowerCase() === name.toLowerCase() && (s.custPhone || "") === phone;
+        if (s.status !== "Returned" && sameCust && s.due > 0) {
+          const take = Math.min(s.due, remainingToApply);
+          s.due -= take;
+          s.paid += take;
+          remainingToApply -= take;
+          if (s.due === 0 && s.status === "Credit / Khata") {
+            s.status = "Completed";
+          }
+        }
+      });
+
+      saveDb();
+      renderAccounts();
+      renderDashboard();
+      alert(`Received ${formatRs(amount)} from ${name}. Remaining due: ${formatRs(totalDue - amount)}`);
+    }
+
+    function addPurchase() {
+      const party = document.getElementById("purParty").value.trim();
+      const item = document.getElementById("purItem").value.trim();
+      const amount = Number(document.getElementById("purAmount").value || 0);
+      if (!party || !item) return;
+      db.purchases.unshift({ type: document.getElementById("purType").value, party, item, amount });
+      clearFields(["purParty", "purItem", "purAmount"]);
+      saveDb();
+      renderPurchases();
+    }
+
+    function renderPurchases() {
+      document.getElementById("purchasesBody").innerHTML = db.purchases.map(p =>
+        `<tr><td>${p.type}</td><td>${p.party}</td><td>${p.item}</td><td><strong>${formatRs(p.amount)}</strong></td></tr>`
+      ).join("");
+    }
+
+    function addExpense() {
+      const reason = document.getElementById("expReason").value.trim();
+      const amount = Number(document.getElementById("expAmount").value || 0);
+      if (!reason || amount <= 0) return;
+      db.expenses.unshift({ date: new Date().toISOString(), reason, amount });
+      clearFields(["expReason", "expAmount"]);
+      saveDb();
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      document.getElementById("expensesBody").innerHTML = db.expenses.map(e =>
+        `<tr><td>${new Date(e.date).toLocaleDateString()}</td><td>${e.reason}</td><td><strong>${formatRs(e.amount)}</strong></td></tr>`
+      ).join("");
+    }
+
+    function checkImei() {
+      const code = document.getElementById("imeiQuery").value.trim().toLowerCase();
+      const prod = db.products.find(p => p.imei.toLowerCase() === code);
+      const soldRecord = db.sales.find(s => s.status !== "Returned" && s.items.some(i => i.imei.toLowerCase() === code));
+      const out = document.getElementById("imeiResult");
+      if (prod) {
+        out.innerHTML = `In Stock: <strong>${prod.name}</strong> (Qty: ${prod.qty}, Price: ${formatRs(prod.price)}, Warranty: ${prod.warrantyDays} days)`;
+      } else if (soldRecord) {
+        out.innerHTML = `Sold under Invoice <strong>${soldRecord.inv}</strong> to <strong>${soldRecord.custName}</strong> on ${new Date(soldRecord.date).toLocaleDateString()}`;
+      } else {
+        out.innerHTML = `No record found for IMEI <code>${code}</code>.`;
+      }
+      clearFields(["imeiQuery"]);
+    }
+
+    function createInstallment() {
+      const name = document.getElementById("instName").value.trim();
+      const phone = document.getElementById("instPhone").value.trim();
+      const total = Number(document.getElementById("instTotal").value || 0);
+      const advance = Number(document.getElementById("instAdvance").value || 0);
+      const months = Math.max(1, Number(document.getElementById("instMonths").value || 1));
+      if (!name || total <= 0) return;
+      const monthly = Math.ceil(Math.max(0, total - advance) / months);
+      db.installments.unshift({ name, phone, total, advance, months, monthly });
+      clearFields(["instName", "instPhone", "instTotal", "instAdvance", "instMonths"]);
+      saveDb();
+      renderInstallments();
+    }
+
+    function renderInstallments() {
+      document.getElementById("installmentsBody").innerHTML = db.installments.map(x =>
+        `<tr><td>${x.name}</td><td>${formatRs(x.total)}</td><td>${formatRs(x.advance)}</td><td>${x.months}</td><td><strong>${formatRs(x.monthly)}</strong></td></tr>`
+      ).join("");
+    }
+
+    function saveSettings() {
+      const name = document.getElementById("cfgShopName").value.trim() || "SHALMAN MOBILE ZONE";
+      db.shopName = name;
+      saveDb();
+      document.getElementById("headerShopName").textContent = name;
+      document.getElementById("loginShopName").textContent = name;
+      alert("Saved settings for " + name);
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "shalman-mobile-zone-backup.json";
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const currentSession = db.session;
+          db = { ...defaultDb(), ...parsed };
+          db.session = currentSession;
+          saveDb();
+          alert("Backup restored!");
+          location.reload();
+        } catch (err) {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      if (!confirm("Reset all SHALMAN MOBILE ZONE records?")) return;
+      const currentSession = db.session;
+      db = defaultDb();
+      db.session = currentSession;
+      saveDb();
+      location.reload();
+    }
+
+    (async function boot() {
+      await hydrateFromDatabase();
+      enforceFreezeState();
+      if (db.session) enterApp();
+    })();
+  </script>
+</body>
+</html>
