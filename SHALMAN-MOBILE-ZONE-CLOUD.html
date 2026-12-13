@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHALMAN MOBILE ZONE — Shop Management System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --panel: #162033;
+      --panel-top: #1e2b45;
+      --panel-2: #0b1221;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-2: #22c55e;
+      --accent-2-dark: #15803d;
+      --warn: #f59e0b;
+      --warn-dark: #b45309;
+      --danger: #ef4444;
+      --danger-dark: #b91c1c;
+      --border: #2c3e5e;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #131d33 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* 3D Inputs & Selects */
+    input, select, textarea {
+      background: linear-gradient(180deg, #080d19 0%, #0f172a 100%);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: all 0.18s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    /* 3D Buttons */
+    button {
+      background: linear-gradient(180deg, #24334d 0%, #162136 100%);
+      color: var(--text);
+      border: 1px solid #384d73;
+      border-bottom: 4px solid #0b111e;
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    button:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+    button:active { transform: translateY(2px); border-bottom-width: 2px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.primary { background: linear-gradient(180deg, #60d2ff 0%, var(--accent) 100%); color: #041b24; border: 1px solid #7dd3fc; border-bottom: 4px solid var(--accent-dark); }
+    button.success { background: linear-gradient(180deg, #4ade80 0%, var(--accent-2) 100%); color: #03220f; border: 1px solid #86efac; border-bottom: 4px solid var(--accent-2-dark); }
+    button.warn { background: linear-gradient(180deg, #fbbf24 0%, var(--warn) 100%); color: #1f1100; border: 1px solid #fcd34d; border-bottom: 4px solid var(--warn-dark); }
+    button.danger { background: linear-gradient(180deg, #f87171 0%, var(--danger) 100%); color: #ffffff; border: 1px solid #fca5a5; border-bottom: 4px solid var(--danger-dark); }
+    button.small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* 3D Cards & Panels */
+    .card, .login-card, .freeze-card {
+      background: linear-gradient(160deg, var(--panel-top) 0%, var(--panel) 100%);
+      border: 1px solid #33486e;
+      border-bottom: 5px solid #090e19;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 18px 34px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+
+    #freezeOverlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.96); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 20px; }
+    .freeze-card { width: 100%; max-width: 440px; border-color: var(--danger); border-bottom-color: var(--danger-dark); text-align: center; padding: 28px; }
+
+    #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { width: 100%; max-width: 410px; padding: 30px; text-align: center; }
+    .brand-badge { display: inline-block; background: linear-gradient(180deg, rgba(56,189,248,0.25), rgba(56,189,248,0.1)); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); box-shadow: 0 3px 8px rgba(0,0,0,0.3); padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+    .form-group { text-align: left; margin-bottom: 14px; }
+    .form-group label, label.lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input, .form-group select { width: 100%; }
+    #loginMsg { min-height: 18px; font-size: 13px; margin: 6px 0 12px; color: var(--muted); }
+    .linkbtn { background: none; border: 0; box-shadow: none; color: var(--accent); font-weight: 600; font-size: 12px; padding: 6px; cursor: pointer; text-decoration: underline; }
+    .linkbtn:hover { transform: none; filter: brightness(1.2); box-shadow: none; }
+
+    #appView { display: none; min-height: 100vh; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 20px; background: linear-gradient(180deg, #1b2840 0%, #11192b 100%); border-bottom: 3px solid #070b14; box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+    .layout { display: grid; grid-template-columns: 245px 1fr; min-height: calc(100vh - 64px); }
+    .sidebar { background: linear-gradient(180deg, #0e1627 0%, #080d18 100%); border-right: 2px solid #1e2d4a; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-btn { width: 100%; text-align: left; background: linear-gradient(180deg, #182338 0%, #101827 100%); border: 1px solid #263654; border-bottom: 3px solid #070b14; color: var(--muted); padding: 10px 14px; border-radius: 10px; }
+    .nav-btn.active { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #041b24; border-color: #7dd3fc; border-bottom: 4px solid #0369a1; transform: translateX(3px); }
+    .content { padding: 20px; overflow-x: auto; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .stat-val { font-size: 23px; font-weight: 800; margin-top: 6px; color: #ffffff; text-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #283857; padding: 10px 8px; text-align: left; vertical-align: middle; }
+    th { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+    .hidden { display: none !important; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .item-tag { display: inline-block; background: linear-gradient(180deg, #162238, #0c1322); border: 1px solid #31466b; border-bottom: 2px solid #060911; border-radius: 7px; padding: 3px 8px; font-size: 12px; margin: 2px 3px 2px 0; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; }
+    .b-ok { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
+    .b-bad { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .b-warn { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid rgba(245,158,11,.4); }
+    .empty { text-align: center; color: var(--muted); padding: 22px; }
+
+    /* profit graph */
+    .ptabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px; }
+    .ptab { text-align: left; padding: 10px 14px; }
+    .ptab span { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .ptab b { display: block; font-size: 17px; margin-top: 3px; }
+    .ptab.on { background: linear-gradient(180deg, #60d2ff 0%, var(--accent) 100%); border-color: #7dd3fc; border-bottom: 4px solid var(--accent-dark); }
+    .ptab.on span, .ptab.on b { color: #041b24; }
+    .pchart svg { width: 100%; height: auto; display: block; }
+
+    /* modal + toast */
+    .modal { position: fixed; inset: 0; z-index: 5000; background: rgba(2,6,23,.78); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding: 30px 12px; overflow: auto; }
+    .modal.hidden { display: none !important; }
+    .box { width: 100%; max-width: 640px; background: linear-gradient(160deg, var(--panel-top) 0%, var(--panel) 100%); border: 1px solid #33486e; border-top: 4px solid var(--accent); border-radius: 16px; padding: 22px; box-shadow: 0 30px 60px rgba(0,0,0,.6); }
+    .box h3 { margin: 0 0 14px; }
+    .acts { display: flex; gap: 12px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+    .f { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .f input, .f select { width: 100%; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 10000; background: #0b1221; color: #fff; padding: 12px 18px; border-radius: 12px; border-left: 4px solid var(--accent); box-shadow: 0 10px 24px rgba(0,0,0,.5); font-size: 13px; max-width: 80vw; }
+    .receipt { max-width: 340px; margin: 0 auto; background: #fff; color: #000; padding: 14px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 12px; }
+    .receipt * { font-family: 'Courier New', monospace; color: #000; }
+    .receipt h2 { text-align: center; font-size: 16px; margin: 0 0 4px; }
+    .receipt .c { text-align: center; }
+    .receipt hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+    .receipt table { margin: 0; font-size: 12px; }
+    .receipt td { border: 0; padding: 2px 0; }
+
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 2px solid #1e2d4a; }
+      .nav-btn { width: auto; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      .receipt, .receipt * { visibility: visible; }
+      .receipt { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FREEZE / LOCK OVERLAY -->
+  <section id="freezeOverlay">
+    <div class="freeze-card">
+      <div class="brand-badge" style="background: rgba(239,68,68,0.2); color: #fca5a5; border-color: #ef4444;">SYSTEM FROZEN</div>
+      <h2 style="margin: 6px 0;">SHALMAN MOBILE ZONE</h2>
+      <p id="freezeReason" style="color: #fca5a5; font-size: 14px; margin-bottom: 16px;">
+        License expired or payment pending. Please clear dues to unfreeze the system.
+      </p>
+      <div class="form-group">
+        <label>Owner Unlock PIN</label>
+        <input type="password" id="ownerUnlockPin" autocomplete="new-password" placeholder="Enter Owner Unlock PIN" />
+      </div>
+      <div class="form-group">
+        <label>Extend Validity Until (Optional)</label>
+        <input type="date" id="unlockNewDate" autocomplete="off" />
+      </div>
+      <button class="success" style="width: 100%; padding: 11px;" onclick="unlockSystem()">Verify Payment & Unfreeze System</button>
+    </div>
+  </section>
+
+  <!-- 1. LOGIN SCREEN -->
+  <section id="loginView">
+    <div class="login-card">
+      <div class="brand-badge">POS • INVENTORY • IMEI • KHATA</div>
+      <h2 id="loginShopName" style="margin: 4px 0;">SHALMAN MOBILE ZONE</h2>
+      <p style="color: var(--muted); font-size: 13px; margin-bottom: 18px;">Sign in with your email and password</p>
+      <form id="loginForm" autocomplete="on">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" autocomplete="username" placeholder="Enter your email" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" autocomplete="current-password" placeholder="Enter your password" required />
+        </div>
+        <div id="loginMsg"></div>
+        <button type="submit" id="loginBtn" class="primary" style="width: 100%; padding: 11px;">Login</button>
+      </form>
+
+      <!-- Database connection (first-time setup only; hidden once the connection is built into the file) -->
+      <div id="setupLinkBox" style="margin-top: 14px;"><button type="button" class="linkbtn" id="setupToggle" onclick="toggleSetup()">⚙ Connect database (first-time setup)</button></div>
+      <div id="setupBox" class="hidden" style="text-align:left; margin-top: 8px;">
+        <div class="form-group"><label>Supabase Project URL</label><input id="su_u" placeholder="https://xxxxxxxx.supabase.co" /></div>
+        <div class="form-group"><label>Supabase anon / public key</label><input id="su_k" placeholder="eyJhbGciOi..." /></div>
+        <button type="button" class="success" style="width:100%" onclick="saveSetup()">Save &amp; Connect</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MAIN APPLICATION -->
+  <section id="appView">
+    <header class="topbar">
+      <div>
+        <strong id="headerShopName" style="font-size: 17px;">SHALMAN MOBILE ZONE</strong>
+        <span id="roleBadge" style="margin-left: 8px; font-size: 12px; color: var(--accent);"></span>
+        <span id="licenseBadge" style="margin-left: 8px; font-size: 12px; color: var(--muted);"></span>
+        <span id="dbStatusBadge" style="margin-left: 8px; font-size: 11px; color: #4ade80;">● Cloud Connected</span>
+      </div>
+      <div class="row-actions">
+        <select id="dateFilter" onchange="renderDashboard()">
+          <option value="all">All Records</option>
+          <option value="today">Today</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar"></aside>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <div id="tab-dashboard" class="tab-panel">
+          <h3>Dashboard Overview</h3>
+          <div class="grid-4">
+            <div class="card stat-card"><small style="color:var(--muted)">Total Revenue</small><div class="stat-val" id="statRevenue">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Net Profit</small><div class="stat-val" id="statProfit">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Inventory Stock Value</small><div class="stat-val" id="statStockVal">Rs. 0</div></div>
+            <div class="card stat-card"><small style="color:var(--muted)">Receivables (Khata)</small><div class="stat-val" id="statReceivable">Rs. 0</div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px" id="profitCard"></div>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Low Stock Alerts</h4>
+              <ul id="lowStockList" style="padding-left: 18px; margin: 8px 0;"></ul>
+            </div>
+            <div class="card">
+              <h4>Top Selling Items</h4>
+              <ul id="topSellerList" style="padding-left: 18px; margin: 8px 0;"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- POS BILLING -->
+        <div id="tab-pos" class="tab-panel hidden">
+          <h3>Point of Sale (POS)</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Select Stock Item</h4>
+              <div class="row-actions" style="margin-bottom: 10px;">
+                <input type="text" id="posSearch" autocomplete="off" placeholder="Scan barcode or search model/IMEI..." oninput="renderPosCatalog()" style="flex:1" />
+                <button class="primary" id="posAddStockBtn" onclick="switchTab('inventory')">+ Add New Stock</button>
+              </div>
+              <table>
+                <thead><tr><th>Item</th><th>IMEI</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+                <tbody id="posCatalogBody"></tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h4>Current Bill & Checkout</h4>
+              <table>
+                <thead><tr><th>Item</th><th>Qty</th><th>Rate (Rs.)</th><th>Total</th><th></th></tr></thead>
+                <tbody id="cartBody"></tbody>
+              </table>
+              <div style="margin-top: 12px;" class="grid-2">
+                <div class="form-group"><label>Customer Name</label><input id="posCustName" autocomplete="off" placeholder="Walk-in / Customer Name" /></div>
+                <div class="form-group"><label>Phone (for WhatsApp Khata)</label><input id="posCustPhone" autocomplete="off" placeholder="03001234567" /></div>
+                <div class="form-group"><label>Discount (Rs.)</label><input type="number" id="posDiscount" autocomplete="off" placeholder="Rs. 0" oninput="renderCart()" /></div>
+                <div class="form-group"><label>Amount Paid Now (Rs.)</label><input type="number" id="posPaid" autocomplete="off" placeholder="Rs. (full if empty)" oninput="renderCart()" /></div>
+              </div>
+              <p>Subtotal: <strong id="cartSubtotal">Rs. 0</strong> | Net Payable: <strong id="cartNet">Rs. 0</strong> | Balance Due: <strong id="cartDue">Rs. 0</strong></p>
+              <div class="row-actions">
+                <button class="success" id="saleBtn" onclick="completeSale()">Complete Sale & Print</button>
+                <button class="warn" onclick="saveDraft()">Save Draft</button>
+              </div>
+              <div id="draftBox" style="margin-top: 12px; font-size: 13px; color: var(--muted);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SALES HISTORY -->
+        <div id="tab-sales" class="tab-panel hidden">
+          <h3>Sales History & Returns</h3>
+          <table>
+            <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Items Taken</th><th>Net</th><th>Paid</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+          <div id="partialReturnPanel" class="card hidden" style="margin-top: 14px;"></div>
+        </div>
+
+        <!-- INVENTORY & BARCODE -->
+        <div id="tab-inventory" class="tab-panel hidden">
+          <h3>Inventory — Add & Remove Stock</h3>
+          <div class="card" style="margin-bottom: 14px;">
+            <h4>Add Stock</h4>
+            <form autocomplete="off" onsubmit="event.preventDefault(); addProduct();">
+              <div class="row-actions">
+                <input id="invName" autocomplete="off" placeholder="Product / Model Name" />
+                <select id="invCategory">
+                  <option>Screens</option>
+                  <option>Smartphones</option>
+                  <option>Accessories</option>
+                  <option>Tablets</option>
+                  <option>Smart Watches</option>
+                </select>
+                <input id="invImei" autocomplete="off" placeholder="IMEI / Barcode / Code" />
+                <select id="invPta">
+                  <option value="N/A">PTA: Not applicable</option>
+                  <option>PTA Approved</option>
+                  <option>Non-PTA</option>
+                  <option>Pending / CPID</option>
+                </select>
+                <input type="number" id="invCost" autocomplete="off" placeholder="Cost Price (Rs.)" />
+                <input type="number" id="invPrice" autocomplete="off" placeholder="Sale Price (Rs.)" />
+                <input type="number" id="invQty" autocomplete="off" placeholder="Qty" />
+                <input type="number" id="invWarranty" autocomplete="off" placeholder="Warranty (Days)" />
+                <button type="submit" class="success">Add Stock</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <table>
+              <thead><tr><th>Name</th><th>Category</th><th>IMEI/Code</th><th>PTA</th><th>Cost</th><th>Price</th><th>Qty</th><th>Actions</th></tr></thead>
+              <tbody id="inventoryBody"></tbody>
+            </table>
+            <div id="barcodePreview" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <!-- ACCOUNTS / KHATA -->
+        <div id="tab-accounts" class="tab-panel hidden">
+          <h3>Customer Accounts (Khata) & Due Payments</h3>
+          <div class="card">
+            <table>
+              <thead><tr><th>Customer</th><th>Phone</th><th>Balance Due</th><th>Actions</th></tr></thead>
+              <tbody id="accountsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PURCHASES & BUYBACK -->
+        <div id="tab-purchases" class="tab-panel hidden">
+          <h3>Supplier Purchases & Customer Buyback</h3>
+          <div class="card">
+            <div class="row-actions">
+              <select id="purType"><option value="Buyback">Customer Buyback</option><option value="Supplier">Supplier Purchase</option></select>
+              <input id="purParty" autocomplete="off" placeholder="Customer or Supplier Name" />
+              <input id="purItem" autocomplete="off" placeholder="Phone / Item & IMEI" />
+              <input type="number" id="purAmount" autocomplete="off" placeholder="Amount (Rs.)" />
+              <button class="primary" onclick="addPurchase()">Record Purchase</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Item</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="purchasesBody"></tbody>
+            </table>
+            <p id="purchasesTotal" style="color:var(--muted); font-size:13px;"></p>
+          </div>
+        </div>
+
+        <!-- EXPENSES -->
+        <div id="tab-expenses" class="tab-panel hidden">
+          <h3>Daily Shop Expenses</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="expReason" autocomplete="off" placeholder="Expense reason (e.g., Rent, Tea, Bill)" />
+              <input type="number" id="expAmount" autocomplete="off" placeholder="Amount (Rs.)" />
+              <button class="danger" onclick="addExpense()">Add Expense</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Reason</th><th>Amount</th><th></th></tr></thead>
+              <tbody id="expensesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- WARRANTY & IMEI CHECK -->
+        <div id="tab-warranty" class="tab-panel hidden">
+          <h3>IMEI & Warranty Checker</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="imeiQuery" autocomplete="off" placeholder="Enter IMEI number to check stock or warranty..." style="flex:1" />
+              <button class="primary" onclick="checkImei()">Check IMEI</button>
+            </div>
+            <div id="imeiResult" style="margin-top: 12px;"></div>
+            <p style="color:var(--muted); font-size:12px; margin-top:14px;">PTA registration check: send the IMEI by SMS to <b>8484</b>, or use the official PTA DIRBS website.</p>
+          </div>
+        </div>
+
+        <!-- INSTALLMENTS -->
+        <div id="tab-installments" class="tab-panel hidden">
+          <h3>Installment Plans</h3>
+          <div class="card">
+            <div class="row-actions">
+              <input id="instName" autocomplete="off" placeholder="Customer Name" />
+              <input id="instPhone" autocomplete="off" placeholder="Phone" />
+              <input id="instItem" autocomplete="off" placeholder="Phone / Item & IMEI" />
+              <input type="number" id="instTotal" autocomplete="off" placeholder="Total Price (Rs.)" />
+              <input type="number" id="instAdvance" autocomplete="off" placeholder="Advance (Rs.)" />
+              <input type="number" id="instMonths" autocomplete="off" placeholder="Months" />
+              <button class="primary" onclick="createInstallment()">Create Plan</button>
+            </div>
+            <table>
+              <thead><tr><th>Customer</th><th>Item</th><th>Total</th><th>Advance</th><th>Months</th><th>Monthly</th><th>Received</th><th>Remaining</th><th>Actions</th></tr></thead>
+              <tbody id="installmentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="tab-settings" class="tab-panel hidden">
+          <h3>Settings</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Shop Name</h4>
+              <div class="form-group">
+                <label>Shop Name</label>
+                <input id="cfgShopName" autocomplete="off" placeholder="SHALMAN MOBILE ZONE" />
+              </div>
+              <div class="row-actions"><button class="primary" onclick="saveSettings()">Save Shop Name</button></div>
+            </div>
+
+            <div class="card">
+              <h4>Supabase Connection (Database Links)</h4>
+              <p style="font-size:13px; color:var(--muted); margin-top:0;">Yahan Supabase ke links paste karo. Phir "Download website file" dabake wo file share karo, taake dusre logon se links na mangi jayein.</p>
+              <div class="form-group"><label>Project URL</label><input id="cfgSbUrl" autocomplete="off" placeholder="https://xxxxxxxx.supabase.co" /></div>
+              <div class="form-group"><label>anon / public key</label><input id="cfgSbKey" autocomplete="off" placeholder="eyJhbGciOi..." /></div>
+              <div class="row-actions">
+                <button class="primary" onclick="saveConn()">Save on this device</button>
+                <button class="success" onclick="downloadConnected()">Download website file (links built-in)</button>
+              </div>
+              <p id="connNote" style="font-size:12px; color:var(--muted);"></p>
+            </div>
+
+            <div class="card">
+              <h4>Staff Logins (Admin / Cashier)</h4>
+              <p style="font-size:13px; color:var(--muted); margin-top:0;">Pehle Supabase &rarr; Authentication &rarr; Users mein email aur password banao, phir yahan us email ka role chuno. List mein na ho to wo Cashier ban jata hai.</p>
+              <div class="row-actions" style="margin-bottom:8px;">
+                <input id="staffEmail" autocomplete="off" placeholder="staff@email.com" style="flex:1" />
+                <select id="staffRole"><option value="cashier">Cashier</option><option value="admin">Admin</option></select>
+                <button class="primary" onclick="addStaff()">Add</button>
+              </div>
+              <table>
+                <thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
+                <tbody id="staffBody"></tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <h4>6-Month Payment / Software Freeze Control</h4>
+              <div class="form-group">
+                <label>Payment Due / Expiry Date</label>
+                <input type="date" id="cfgExpiryDate" autocomplete="off" />
+              </div>
+              <p style="font-size:13px; color:var(--muted);">
+                If payment is not received by the expiry date, or if you click <strong>Freeze Now</strong>, the entire system freezes until unlocked with your Owner PIN.
+              </p>
+              <div class="row-actions">
+                <button class="primary" onclick="saveLicenseDate()">Save Expiry Date</button>
+                <button class="warn" onclick="extendSixMonths()">Extend +6 Months</button>
+                <button class="danger" onclick="freezeNow()">Freeze Now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
+
+  <script>
+    /* ---- keep a clean copy of this page, used by "Download website file (links built-in)" ---- */
+    const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+    /* =========================================================
+       SUPABASE LINKS
+       Normally you do NOT edit these. Use Settings > Supabase Connection,
+       then "Download website file" — it fills these two lines for you.
+       ========================================================= */
+    const SUPABASE_URL = '';
+    const SUPABASE_ANON_KEY = '';
+
+    const OWNER_UNLOCK_PIN = "SMZ-OWNER-2026";
+
+    const $ = (s) => document.querySelector(s);
+    const formatRs = (num) => "Rs. " + Math.round(Number(num || 0)).toLocaleString();
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const pad = (n) => String(n).padStart(2, '0');
+    const localDateStr = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+    function sixMonthsFromNowISO() { const d = new Date(); d.setMonth(d.getMonth() + 6); return d.toISOString().slice(0, 10); }
+
+    const TABS = [
+      { id: "dashboard", label: "Dashboard", adminOnly: false },
+      { id: "pos", label: "POS Billing", adminOnly: false },
+      { id: "sales", label: "Sales History", adminOnly: false },
+      { id: "inventory", label: "Inventory & Barcode", adminOnly: true },
+      { id: "accounts", label: "Accounts (Khata)", adminOnly: false },
+      { id: "purchases", label: "Purchases & Buyback", adminOnly: true },
+      { id: "expenses", label: "Expenses", adminOnly: true },
+      { id: "warranty", label: "IMEI & Warranty", adminOnly: false },
+      { id: "installments", label: "Installments", adminOnly: false },
+      { id: "settings", label: "Settings", adminOnly: true }
+    ];
+    const ARR = { product: 'products', sale: 'sales', draft: 'drafts', purchase: 'purchases', expense: 'expenses', installment: 'installments', staff: 'staff' };
+
+    let sb = null, chan = null, me = '', myRole = 'cashier', currentTab = 'dashboard';
+    let db = { shopName: "SHALMAN MOBILE ZONE", license: { frozen: false, expiryDate: sixMonthsFromNowISO() },
+      products: [], sales: [], drafts: [], purchases: [], expenses: [], installments: [], staff: [] };
+    let cart = [], selling = false, pendingRefresh = false, rtTimer = null;
+
+    /* ---------- tiny UI helpers ---------- */
+    window.alert = (m) => toast(String(m));
+    function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3400); }
+    function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').classList.remove('hidden'); }
+    function closeModal() { $('#modal').classList.add('hidden'); if (pendingRefresh) { pendingRefresh = false; liveRefresh(); } }
+    $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
+    function askConfirm(msg, fn, label) {
+      openModal(`<h3>Confirm</h3><p>${msg}</p><div class="acts"><button onclick="closeModal()">Cancel</button><button class="danger" id="cfYes">${label || 'Yes, Delete'}</button></div>`);
+      $('#cfYes').onclick = () => { closeModal(); fn(); };
+    }
+    function askAmount(title, msg, fn, def) {
+      openModal(`<h3>${title}</h3><p>${msg}</p><input id="amtIn" type="number" min="1" placeholder="Amount (Rs.)" style="width:100%" /><div class="acts"><button onclick="closeModal()">Cancel</button><button class="success" id="amtOk">Confirm</button></div>`);
+      if (def) $('#amtIn').value = def;
+      $('#amtIn').focus();
+      $('#amtOk').onclick = () => { const a = +$('#amtIn').value; if (!(a > 0)) { toast('Enter a valid amount greater than Rs. 0'); return; } closeModal(); fn(a); };
+    }
+    function clearFields(ids) { ids.forEach(id => { const el = $('#' + id); if (el) el.value = ""; }); }
+    async function guard(fn) { try { await fn(); } catch (e) { console.error(e); toast('Error: ' + (e && e.message ? e.message : e)); } }
+    const FETCH_HINT = ' (Supabase tak pahunch nahi paya: URL ki spelling, internet, VPN/ad-blocker check karo.)';
+    const withHint = (m) => /fetch|network|load failed/i.test(String(m)) ? m + FETCH_HINT : m;
+    const ptaBadge = (p) => !p || p === 'N/A' ? '' : `<span class="badge ${p === 'PTA Approved' ? 'b-ok' : p === 'Non-PTA' ? 'b-bad' : 'b-warn'}">${esc(p)}</span>`;
+
+    /* ---------- cloud data layer (Supabase) ---------- */
+    async function fetchKind(kind) {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('records').select('data').eq('kind', kind).order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        out.push(...data.map(r => r.data));
+        if (data.length < 1000) break;
+      }
+      return out;
+    }
+    const tsOf = (o) => o.ts || Date.parse(o.date) || 0;
+    function sortAll() { ['sales', 'purchases', 'expenses', 'installments', 'drafts'].forEach(k => db[k].sort((a, b) => tsOf(b) - tsOf(a))); }
+    async function loadAll() {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('records').select('kind,id,data').order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, from + 999);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 1000) break;
+      }
+      const fresh = { products: [], sales: [], drafts: [], purchases: [], expenses: [], installments: [], staff: [] };
+      let st = null;
+      rows.forEach(r => { if (r.kind === 'setting' && r.id === 'shop') { st = r.data; return; } const a = ARR[r.kind]; if (a) fresh[a].push(r.data); });
+      Object.assign(db, fresh);
+      if (st) { db.shopName = st.shopName || db.shopName; db.license = Object.assign({ frozen: false, expiryDate: sixMonthsFromNowISO() }, st.license || {}); }
+      sortAll();
+      return !!st;
+    }
+    async function put(kind, obj) { const { error } = await sb.from('records').upsert({ kind, id: String(obj.id), data: obj }, { onConflict: 'kind,id' }); if (error) throw error; }
+    async function putMany(kind, arr) {
+      for (let i = 0; i < arr.length; i += 200) {
+        const { error } = await sb.from('records').upsert(arr.slice(i, i + 200).map(o => ({ kind, id: String(o.id), data: o })), { onConflict: 'kind,id' });
+        if (error) throw error;
+      }
+    }
+    async function del(kind, id) { const { error } = await sb.from('records').delete().eq('kind', kind).eq('id', String(id)); if (error) throw error; }
+    const putSetting = () => put('setting', { id: 'shop', shopName: db.shopName, license: db.license });
+    function upsertLocal(arrName, obj) { const a = db[arrName]; const i = a.findIndex(x => String(x.id) === String(obj.id)); if (i >= 0) a[i] = obj; else a.push(obj); sortAll(); }
+
+    /* ---------- connection settings ---------- */
+    function getCfg() { return { url: (SUPABASE_URL || localStorage.getItem('smz_sb_url') || '').trim(), key: (SUPABASE_ANON_KEY || localStorage.getItem('smz_sb_key') || '').trim() }; }
+    function validateCfg(u, k) {
+      if (!/^https:\/\/[^\s']+\.supabase\.(co|in)$/.test(u)) return 'Project URL sahi nahi hai (https://xxxx.supabase.co jaisa hona chahiye).';
+      if (k.length < 40 || /['\s]/.test(k)) return 'anon key poori paste karo (beech mein space na ho).';
+      if (/service_role/i.test(k)) return 'Ye shayad service_role key hai. Sirf anon/public key use karo.';
+      return '';
+    }
+    async function testConn(u, k) {
+      try { const r = await fetch(u + '/auth/v1/health', { headers: { apikey: k } }); if (r.status === 401 || r.status === 403) return 'Key galat hai. Project Settings > API se anon/public key dobara copy karo.'; }
+      catch (e) { return 'Is URL tak pahunch nahi paya ("Failed to fetch").' + FETCH_HINT; }
+      return '';
+    }
+    function showMsg(m, bad) { const el = $('#loginMsg'); el.textContent = m || ''; el.style.color = bad ? '#fca5a5' : '#94a3b8'; }
+    function toggleSetup() { $('#setupBox').classList.toggle('hidden'); const c = getCfg(); $('#su_u').value = c.url; $('#su_k').value = c.key; }
+    async function saveSetup() {
+      const u = $('#su_u').value.trim().replace(/\/+$/, ''), k = $('#su_k').value.trim();
+      let err = validateCfg(u, k); if (err) { showMsg(err, true); return; }
+      showMsg('Checking connection...');
+      err = await testConn(u, k); if (err) { showMsg(err, true); return; }
+      localStorage.setItem('smz_sb_url', u); localStorage.setItem('smz_sb_key', k);
+      $('#setupBox').classList.add('hidden'); showMsg('Connected. Ab login karo.');
+      await boot();
+    }
+    async function saveConn() {
+      const u = $('#cfgSbUrl').value.trim().replace(/\/+$/, ''), k = $('#cfgSbKey').value.trim();
+      let err = validateCfg(u, k); if (err) return toast(err);
+      toast('Checking connection...');
+      err = await testConn(u, k); if (err) return toast(err);
+      localStorage.setItem('smz_sb_url', u); localStorage.setItem('smz_sb_key', k);
+      toast('Saved on this device. Ab "Download website file" se built-in wali file bana lo.');
+    }
+    function downloadConnected() {
+      const u = $('#cfgSbUrl').value.trim().replace(/\/+$/, ''), k = $('#cfgSbKey').value.trim();
+      const err = validateCfg(u, k); if (err) return toast(err);
+      const html = PRISTINE_HTML
+        .replace(new RegExp("const SUPABASE_URL = '[^']*';"), () => "const SUPABASE_URL = '" + u + "';")
+        .replace(new RegExp("const SUPABASE_ANON_KEY = '[^']*';"), () => "const SUPABASE_ANON_KEY = '" + k + "';");
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'SHALMAN-MOBILE-ZONE-connected.html';
+      a.click();
+      toast('File download ho gayi. Isi file ko share karo, is mein links built-in hain.');
+    }
+
+    /* ---------- login / session ---------- */
+    $('#loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) { showMsg('Pehle neeche se database connect karo.', true); return; }
+      const email = $('#loginEmail').value.trim(), pass = $('#loginPass').value;
+      $('#loginBtn').disabled = true; showMsg('Signing in...');
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) { showMsg(withHint(error.message), true); return; }
+        await startApp();
+      } catch (err) { showMsg('Connection error: ' + withHint(err.message || err), true); }
+      finally { $('#loginBtn').disabled = false; }
+    });
+
+    async function boot() {
+      const c = getCfg();
+      if (SUPABASE_URL) $('#setupLinkBox').classList.add('hidden');
+      if (!c.url || !c.key) { $('#setupBox').classList.remove('hidden'); showMsg('Pehli baar: neeche Supabase ka URL aur key paste karo.'); return; }
+      if (typeof supabase === 'undefined') { showMsg('Internet chahiye: Supabase library load nahi hui. Internet check karke page dobara kholo.', true); return; }
+      try {
+        sb = supabase.createClient(c.url, c.key);
+        const { data } = await sb.auth.getSession();
+        if (data && data.session) await startApp();
+      } catch (e) { showMsg('Connect nahi ho saka: ' + withHint(e.message || e), true); }
+    }
+
+    async function startApp() {
+      showMsg('Loading your shop data...');
+      let hasSetting;
+      try { hasSetting = await loadAll(); } catch (e) { showMsg('Data load nahi hua: ' + withHint(e.message || e) + ' (Agar "table not found" hai to SQL setup run karna baaki hai.)', true); return; }
+      try { const { data } = await sb.auth.getSession(); me = data && data.session && data.session.user ? String(data.session.user.email || '').toLowerCase() : ''; } catch (e) {}
+      try {
+        if (db.staff.length === 0) { // first ever login becomes the admin
+          const rec = { id: me, email: me, role: 'admin' };
+          await put('staff', rec); upsertLocal('staff', rec); myRole = 'admin';
+        } else {
+          const rec = db.staff.find(s => s.email === me); myRole = rec ? rec.role : 'cashier';
+        }
+        if (!hasSetting && myRole === 'admin') await putSetting();
+      } catch (e) { showMsg('Setup error: ' + (e.message || e), true); return; }
+      showMsg('');
+      $('#loginView').style.display = 'none';
+      $('#appView').style.display = 'block';
+      subscribe();
+      enterApp();
+    }
+
+    function enterApp() {
+      $('#headerShopName').textContent = db.shopName;
+      $('#loginShopName').textContent = db.shopName;
+      $('#roleBadge').textContent = `[${myRole.toUpperCase()} - ${me}]`;
+      enforceFreezeState();
+      buildSidebar();
+      switchTab("dashboard");
+    }
+
+    async function logout() {
+      try { if (chan && sb) sb.removeChannel(chan); } catch (e) {}
+      try { await sb.auth.signOut(); } catch (e) {}
+      location.reload();
+    }
+
+    /* ---------- realtime sync between devices ---------- */
+    function subscribe() {
+      try { if (chan) sb.removeChannel(chan); } catch (e) {}
+      chan = sb.channel('smz-live').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, onChange).subscribe();
+    }
+    function onChange(p) {
+      const row = (p.eventType === 'DELETE' ? p.old : p.new) || {};
+      const kind = row.kind;
+      if (kind === 'setting') {
+        if (p.new && p.new.data) { db.shopName = p.new.data.shopName || db.shopName; db.license = Object.assign(db.license, p.new.data.license || {}); $('#headerShopName').textContent = db.shopName; enforceFreezeState(); }
+        return;
+      }
+      const a = ARR[kind]; if (!a) return;
+      if (p.eventType === 'DELETE') db[a] = db[a].filter(x => String(x.id) !== String(row.id));
+      else if (p.new && p.new.data) upsertLocal(a, p.new.data);
+      clearTimeout(rtTimer); rtTimer = setTimeout(scheduleRefresh, 400);
+    }
+    function scheduleRefresh() { if (!$('#modal').classList.contains('hidden')) { pendingRefresh = true; return; } liveRefresh(); }
+    function liveRefresh() {
+      const m = { dashboard: renderDashboard, pos: () => { renderPosCatalog(); renderCart(); renderDrafts(); }, sales: renderSales, inventory: renderInventory,
+        accounts: renderAccounts, purchases: renderPurchases, expenses: renderExpenses, installments: renderInstallments, warranty: () => {} };
+      if (m[currentTab]) m[currentTab]();
+    }
+
+    /* ---------- license freeze ---------- */
+    function isExpired() { if (!db.license.expiryDate) return false; return new Date().toISOString().slice(0, 10) > db.license.expiryDate; }
+    function enforceFreezeState() {
+      const overlay = $('#freezeOverlay'), reasonEl = $('#freezeReason'), expired = isExpired();
+      if (db.license.frozen || expired) {
+        reasonEl.textContent = db.license.frozen ? "Software manually frozen due to pending payment." : `License period ended on ${db.license.expiryDate}. Please clear payment to unfreeze.`;
+        overlay.style.display = "flex";
+      } else overlay.style.display = "none";
+      const badge = $('#licenseBadge'); if (badge) badge.textContent = `| Valid Until: ${db.license.expiryDate || "N/A"}`;
+    }
+    function freezeNow() { guard(async () => { db.license.frozen = true; await putSetting(); enforceFreezeState(); }); }
+    function saveLicenseDate() {
+      const val = $('#cfgExpiryDate').value; if (!val) return alert("Select a valid expiry date.");
+      guard(async () => { db.license.expiryDate = val; if (val >= new Date().toISOString().slice(0, 10)) db.license.frozen = false; await putSetting(); enforceFreezeState(); toast("License expiry date updated to " + val); });
+    }
+    function extendSixMonths() {
+      guard(async () => {
+        const base = db.license.expiryDate ? new Date(db.license.expiryDate) : new Date();
+        if (isNaN(base.getTime()) || base < new Date()) base.setTime(Date.now());
+        base.setMonth(base.getMonth() + 6);
+        const nextDate = base.toISOString().slice(0, 10);
+        db.license.expiryDate = nextDate; db.license.frozen = false;
+        await putSetting(); $('#cfgExpiryDate').value = nextDate; enforceFreezeState();
+        toast("Extended validity by 6 months. New expiry date: " + nextDate);
+      });
+    }
+    function unlockSystem() {
+      const pin = $('#ownerUnlockPin').value.trim();
+      if (pin !== OWNER_UNLOCK_PIN) return alert("Invalid Owner Unlock PIN.");
+      const newDate = $('#unlockNewDate').value;
+      guard(async () => {
+        if (newDate) db.license.expiryDate = newDate; else if (isExpired()) db.license.expiryDate = sixMonthsFromNowISO();
+        db.license.frozen = false;
+        await putSetting(); clearFields(["ownerUnlockPin", "unlockNewDate"]); enforceFreezeState(); toast("System unfrozen successfully.");
+      });
+    }
+
+    /* ---------- navigation ---------- */
+    function buildSidebar() {
+      const s = $('#sidebar'); s.innerHTML = "";
+      TABS.filter(t => !t.adminOnly || myRole === "admin").forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "nav-btn" + (idx === 0 ? " active" : "");
+        btn.dataset.tab = t.id; btn.textContent = t.label;
+        btn.onclick = () => switchTab(t.id);
+        s.appendChild(btn);
+      });
+    }
+    function switchTab(tabId) {
+      const t = TABS.find(x => x.id === tabId);
+      if (t && t.adminOnly && myRole !== 'admin') { toast('Ye section sirf Admin ke liye hai.'); return; }
+      currentTab = tabId; enforceFreezeState();
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      $("#tab-" + tabId).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      if (tabId === "dashboard") renderDashboard();
+      if (tabId === "pos") { renderPosCatalog(); renderCart(); renderDrafts(); $('#posAddStockBtn').style.display = myRole === 'admin' ? '' : 'none'; }
+      if (tabId === "sales") { $("#partialReturnPanel").classList.add("hidden"); renderSales(); }
+      if (tabId === "inventory") renderInventory();
+      if (tabId === "accounts") renderAccounts();
+      if (tabId === "purchases") renderPurchases();
+      if (tabId === "expenses") renderExpenses();
+      if (tabId === "installments") renderInstallments();
+      if (tabId === "settings") renderSettings();
+    }
+
+    /* ---------- dashboard ---------- */
+    function inFilter(isoDate) {
+      const mode = $("#dateFilter").value; if (mode === "all") return true;
+      const d = new Date(isoDate), now = new Date();
+      if (mode === "today") return d.toDateString() === now.toDateString();
+      if (mode === "month") return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      return true;
+    }
+    function renderDashboard() {
+      const activeSales = db.sales.filter(s => s.status !== "Returned" && inFilter(s.date));
+      const revenue = activeSales.reduce((sum, s) => sum + s.net, 0);
+      const cogs = activeSales.reduce((sum, s) => sum + s.cogs, 0);
+      const expTotal = db.expenses.filter(x => inFilter(x.date)).reduce((sum, x) => sum + x.amount, 0);
+      const profit = revenue - cogs - expTotal;
+      const stockVal = db.products.reduce((sum, p) => sum + (p.cost * p.qty), 0);
+      const receivable = db.sales.filter(s => s.status !== "Returned").reduce((sum, s) => sum + Math.max(0, s.due), 0);
+      $("#statRevenue").textContent = formatRs(revenue);
+      $("#statProfit").textContent = formatRs(profit);
+      $("#statStockVal").textContent = formatRs(stockVal);
+      $("#statReceivable").textContent = formatRs(receivable);
+      const lowItems = db.products.filter(p => p.qty <= 3);
+      $("#lowStockList").innerHTML = lowItems.length ? lowItems.map(p => `<li>${esc(p.name)} (${esc(p.category)}) — <strong>${p.qty} left</strong></li>`).join("") : "<li>All stock levels healthy</li>";
+      const sorted = [...db.products].sort((a, b) => b.sold - a.sold).slice(0, 5);
+      $("#topSellerList").innerHTML = sorted.length ? sorted.map(p => `<li>${esc(p.name)} — <strong>${p.sold} sold</strong></li>`).join("") : "<li>No items yet</li>";
+      renderProfitCard();
+    }
+
+    /* ---------- profit graph ---------- */
+    let pMode = 'month';
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function profitEvents() {
+      const ev = [];
+      db.sales.forEach(s => { if (s.status !== 'Returned') ev.push({ d: new Date(s.date), v: (s.net || 0) - (s.cogs || 0) }); });
+      db.expenses.forEach(e => ev.push({ d: new Date(e.date), v: -(e.amount || 0) }));
+      return ev;
+    }
+    function profitData(mode) {
+      const now = new Date(), t = localDateStr(now), y = now.getFullYear(), m = now.getMonth(), ev = profitEvents();
+      if (mode === 'today') {
+        const v = Array(24).fill(0);
+        ev.filter(e => localDateStr(e.d) === t).forEach(e => { v[e.d.getHours()] += e.v; });
+        return { labels: v.map((_, h) => String(h)), vals: v, note: 'Net profit by hour today (sales − cost − expenses)' };
+      }
+      if (mode === 'month') {
+        const n = new Date(y, m + 1, 0).getDate(), v = Array(n).fill(0);
+        ev.filter(e => e.d.getFullYear() === y && e.d.getMonth() === m).forEach(e => { v[e.d.getDate() - 1] += e.v; });
+        return { labels: v.map((_, i) => String(i + 1)), vals: v, note: 'Net profit by day, ' + MON[m] + ' ' + y };
+      }
+      const g = {};
+      ev.forEach(e => { const k = e.d.getFullYear() + '-' + pad(e.d.getMonth() + 1); g[k] = (g[k] || 0) + e.v; });
+      const keys = Object.keys(g).sort();
+      return { labels: keys.map(k => MON[+k.slice(5, 7) - 1] + " '" + k.slice(2, 4)), vals: keys.map(k => g[k]), note: 'Net profit by month, since the first record' };
+    }
+    function niceStep(x) { if (!(x > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+    function kfmt(v) { const a = Math.abs(v), s = v < 0 ? '-' : '';
+      if (a >= 1e6) return s + (a / 1e6).toFixed(a % 1e6 ? 1 : 0).replace(/\.0$/, '') + 'M';
+      if (a >= 1e3) return s + (a / 1e3).toFixed(a % 1e3 ? 1 : 0).replace(/\.0$/, '') + 'K';
+      return s + Math.round(a); }
+    function chartSVG(d) {
+      const n = d.vals.length;
+      if (!n) return '<div class="empty">No sales yet. The profit graph will appear after your first sale.</div>';
+      const W = 760, H = 300, L = 56, R = 14, T = 26, B = 34, w = W - L - R, h = H - T - B;
+      let top = Math.max(0, ...d.vals), bot = Math.min(0, ...d.vals);
+      if (top === bot) top = 1;
+      const step = niceStep((top - bot) / 4);
+      top = Math.ceil(top / step) * step; bot = Math.floor(bot / step) * step;
+      if (top === bot) top = bot + step;
+      const y = v => T + h * (1 - (v - bot) / (top - bot));
+      const bw = w / n, barw = Math.min(bw * 0.62, 46), y0 = y(0);
+      let g = '';
+      for (let v = bot; v <= top + step / 1000; v += step) {
+        const z = Math.abs(v) < 1e-9;
+        g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${z ? '#64748b' : '#2c3e5e'}" stroke-width="${z ? 1.5 : 1}" ${z ? '' : 'stroke-dasharray="4 4"'}/>
+          <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${kfmt(v)}</text>`;
+      }
+      let bars = '';
+      d.vals.forEach((v, i) => {
+        const x = L + i * bw + (bw - barw) / 2, yv = y(v), by = Math.min(yv, y0), bh = v === 0 ? 0 : Math.max(Math.abs(yv - y0), 2);
+        bars += `<g><title>${esc(d.labels[i])}: ${formatRs(v)}</title>
+          <rect x="${x}" y="${by}" width="${barw}" height="${bh}" rx="4" fill="url(#${v < 0 ? 'gn' : 'gp'})"/>
+          ${v !== 0 && n <= 12 ? `<text x="${x + barw / 2}" y="${v > 0 ? by - 6 : by + bh + 13}" text-anchor="middle" font-size="11" font-weight="700" fill="${v > 0 ? '#86efac' : '#fca5a5'}">${kfmt(v)}</text>` : ''}
+          <text x="${x + barw / 2}" y="${H - 12}" text-anchor="middle" font-size="${n > 24 ? 9 : 11}" fill="#94a3b8">${esc(d.labels[i])}</text></g>`;
+      });
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profit graph"><defs>
+        <linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+        <linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fca5a5"/><stop offset="1" stop-color="#dc2626"/></linearGradient></defs>${g}${bars}</svg>
+        <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">${esc(d.note)}</div>`;
+    }
+    function renderProfitCard() {
+      const now = new Date(), t = localDateStr(now), ev = profitEvents();
+      const sum = f => ev.filter(f).reduce((a, e) => a + e.v, 0);
+      const tabs = [['today', 'Today', sum(e => localDateStr(e.d) === t)], ['month', 'This Month', sum(e => e.d.getFullYear() === now.getFullYear() && e.d.getMonth() === now.getMonth())], ['all', 'All Time', sum(() => true)]];
+      $('#profitCard').innerHTML = `<h4 style="margin:0">Profit Graph</h4>
+        <div class="ptabs">${tabs.map(x => `<button class="ptab ${pMode === x[0] ? 'on' : ''}" onclick="setPMode('${x[0]}')"><span>${x[1]}</span><b>${formatRs(x[2])}</b></button>`).join('')}</div>
+        <div class="pchart">${chartSVG(profitData(pMode))}</div>`;
+    }
+    function setPMode(m) { pMode = m; renderProfitCard(); }
+
+    /* ---------- POS ---------- */
+    function renderPosCatalog() {
+      const q = $("#posSearch").value.toLowerCase().trim();
+      const matches = db.products.filter(p => p.qty > 0 && (!q || p.name.toLowerCase().includes(q) || p.imei.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
+      $("#posCatalogBody").innerHTML = matches.length ? matches.map(p => `
+        <tr>
+          <td>${esc(p.name)} <small style="color:var(--muted)">(${esc(p.category)})</small> ${ptaBadge(p.pta)}</td>
+          <td>${esc(p.imei)}</td>
+          <td><strong>${formatRs(p.price)}</strong></td>
+          <td>${p.qty}</td>
+          <td><button class="primary small" onclick="addToCart('${p.id}')">Add</button></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty">No items in stock${db.products.length ? '' : '. Admin can add stock from Inventory.'}</td></tr>`;
+    }
+    function addToCart(prodId) {
+      const prod = db.products.find(p => String(p.id) === String(prodId));
+      if (!prod || prod.qty <= 0) return;
+      const existing = cart.find(c => String(c.id) === String(prodId));
+      if (existing) { if (existing.qty < prod.qty) existing.qty++; else toast('Not enough stock'); }
+      else cart.push({ id: prod.id, name: prod.name, imei: prod.imei, pta: prod.pta || 'N/A', qty: 1, returnedQty: 0, price: prod.price, cost: prod.cost });
+      renderCart();
+    }
+    function renderCart() {
+      cart = cart.filter(c => db.products.some(p => String(p.id) === String(c.id)));
+      $("#cartBody").innerHTML = cart.length ? cart.map((c, idx) => `
+        <tr>
+          <td>${esc(c.name)}</td>
+          <td><input type="number" min="1" value="${c.qty}" style="width:65px" onchange="cart[${idx}].qty=Math.max(1,Number(this.value));renderCart()" /></td>
+          <td><input type="number" value="${c.price}" style="width:95px" onchange="cart[${idx}].price=Number(this.value);renderCart()" /></td>
+          <td><strong>${formatRs(c.qty * c.price)}</strong></td>
+          <td><button class="danger small" onclick="cart.splice(${idx},1);renderCart()">x</button></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="empty">Bill is empty. Tap Add on an item.</td></tr>`;
+      const subtotal = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const discount = Number($("#posDiscount").value || 0);
+      const net = Math.max(0, subtotal - discount);
+      const paid = $("#posPaid").value === "" ? net : Number($("#posPaid").value || 0);
+      $("#cartSubtotal").textContent = formatRs(subtotal);
+      $("#cartNet").textContent = formatRs(net);
+      $("#cartDue").textContent = formatRs(Math.max(0, net - paid));
+    }
+    function saveDraft() {
+      if (!cart.length) return alert("Cart is empty.");
+      guard(async () => {
+        const d = { id: uid(), ts: Date.now(), items: cart.map(x => ({ ...x })), cust: $("#posCustName").value.trim() || "Walk-in" };
+        await put('draft', d); upsertLocal('drafts', d);
+        cart = []; clearFields(["posCustName", "posCustPhone", "posDiscount", "posPaid"]);
+        renderCart(); renderDrafts();
+      });
+    }
+    function renderDrafts() {
+      const box = $("#draftBox");
+      if (!db.drafts.length) { box.textContent = "No saved drafts."; return; }
+      box.innerHTML = "<strong>Drafts:</strong> " + db.drafts.map((d, i) => `<button class="small" onclick="restoreDraft('${d.id}')">${esc(d.cust)} (${d.items.length} items)</button>`).join(" ");
+    }
+    function restoreDraft(id) {
+      const d = db.drafts.find(x => String(x.id) === String(id)); if (!d) return;
+      guard(async () => { cart = d.items; await del('draft', id); db.drafts = db.drafts.filter(x => String(x.id) !== String(id)); renderCart(); renderDrafts(); });
+    }
+    async function latestInvoiceNo() {
+      let mx = db.sales.reduce((a, s) => Math.max(a, parseInt(String(s.inv || '').replace(/\D/g, ''), 10) || 0), 1000);
+      const { data, error } = await sb.from('records').select('data').eq('kind', 'sale').order('created_at', { ascending: false }).limit(1);
+      if (error) throw error;
+      if (data && data[0]) mx = Math.max(mx, parseInt(String(data[0].data.inv || '').replace(/\D/g, ''), 10) || 0);
+      return mx;
+    }
+    async function completeSale() {
+      if (selling) return;
+      if (!cart.length) return alert("Add items to cart first.");
+      const custName = $("#posCustName").value.trim() || "Walk-in Customer";
+      const custPhone = $("#posCustPhone").value.trim();
+      const discountIn = Number($("#posDiscount").value || 0);
+      const paidInput = $("#posPaid").value;
+      selling = true; $('#saleBtn').disabled = true;
+      try {
+        db.products = await fetchKind('product'); // fresh stock from the cloud
+        for (const c of cart) {
+          const p = db.products.find(x => String(x.id) === String(c.id));
+          if (!p || p.qty < c.qty) { toast(`"${c.name}" ka itna stock nahi hai (kisi aur device se bik gaya?). Bill theek karo.`); renderCart(); renderPosCatalog(); return; }
+        }
+        const subtotal = cart.reduce((s, c) => s + c.qty * c.price, 0);
+        const discount = Math.min(discountIn, subtotal);
+        const net = Math.max(0, subtotal - discount);
+        const paid = paidInput === "" ? net : Math.min(Number(paidInput), net);
+        const due = Math.max(0, net - paid);
+        if (due > 0 && !(custName !== "Walk-in Customer" || custPhone)) { toast('Baqaya ke liye customer ka naam ya phone likho.'); return; }
+        const cogs = cart.reduce((s, c) => s + c.qty * c.cost, 0);
+        const inv = 'SMZ-' + ((await latestInvoiceNo()) + 1);
+        const sale = { id: uid(), inv, date: new Date().toISOString(), ts: Date.now(), custName, custPhone,
+          items: cart.map(x => ({ ...x, returnedQty: 0 })), discount, net, paid, due, cogs, by: me,
+          status: due > 0 ? "Credit / Khata" : "Completed" };
+        const changed = cart.map(c => { const p = db.products.find(x => String(x.id) === String(c.id)); return { ...p, qty: p.qty - c.qty, sold: (p.sold || 0) + c.qty }; });
+        await put('sale', sale);
+        await putMany('product', changed);
+        db.sales.unshift(sale); changed.forEach(o => upsertLocal('products', o));
+        cart = []; clearFields(["posSearch", "posCustName", "posCustPhone", "posDiscount", "posPaid"]);
+        renderCart(); renderPosCatalog();
+        showReceipt(sale.id);
+      } catch (e) { console.error(e); toast('Sale failed: ' + (e.message || e)); }
+      finally { selling = false; const b = $('#saleBtn'); if (b) b.disabled = false; }
+    }
+
+    function showReceipt(id) {
+      const s = db.sales.find(x => String(x.id) === String(id)); if (!s) return;
+      openModal(`<div class="receipt">
+        <h2>${esc(db.shopName)}</h2><div class="c">Invoice: ${esc(s.inv)}</div><hr>
+        <div>Customer: ${esc(s.custName)} ${esc(s.custPhone || '')}<br>Date: ${new Date(s.date).toLocaleString()}</div><hr>
+        <table>${s.items.map(i => { const active = Math.max(0, i.qty - (i.returnedQty || 0));
+          return `<tr><td colspan="2"><b>${esc(i.name)}</b>${i.imei ? '<br>IMEI/Code: ' + esc(i.imei) + (i.pta && i.pta !== 'N/A' ? ' (' + esc(i.pta) + ')' : '') : ''}</td></tr>
+            <tr><td>${active} x ${formatRs(i.price)}${i.returnedQty ? ' (ret ' + i.returnedQty + ')' : ''}</td><td style="text-align:right">${formatRs(active * i.price)}</td></tr>`; }).join('')}</table><hr>
+        <table><tr><td><b>NET TOTAL</b></td><td style="text-align:right"><b>${formatRs(s.net)}</b></td></tr>
+        <tr><td>Paid</td><td style="text-align:right">${formatRs(s.paid)}</td></tr>
+        <tr><td>Balance Due</td><td style="text-align:right">${formatRs(s.due)}</td></tr></table><hr>
+        <div class="c">Thank you for shopping at ${esc(db.shopName)}!</div></div>
+        <div class="acts"><button onclick="closeModal()">Close</button><button class="success" onclick="receiptWA('${s.id}')">💬 WhatsApp</button><button class="primary" onclick="window.print()">Print</button></div>`);
+    }
+
+    /* ---------- WhatsApp ---------- */
+    function waNum(p) { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '92' + d.slice(1); else if (d.length === 10 && d.startsWith('3')) d = '92' + d; return d; }
+    function waDialog(title, num, text) {
+      openModal(`<h3>💬 ${esc(title)}</h3>
+        <label class="lbl">WhatsApp Number (e.g. 0300-1234567)</label><input id="waN" value="${esc(num)}" placeholder="03XX-XXXXXXX" style="width:100%" />
+        <label class="lbl" style="margin-top:12px">Message (you can edit before sending)</label><textarea id="waT" rows="10" style="width:100%">${esc(text)}</textarea>
+        <div class="acts"><button onclick="closeModal()">Cancel</button><button class="success" onclick="waSend()">Send on WhatsApp</button></div>`);
+    }
+    function waSend() { const n = waNum($('#waN').value); if (n.length < 11) { toast('Sahi WhatsApp number likho'); return; } window.open('https://wa.me/' + n + '?text=' + encodeURIComponent($('#waT').value), '_blank'); closeModal(); }
+    function receiptWA(id) {
+      const s = db.sales.find(x => String(x.id) === String(id)); if (!s) return;
+      let t = `Dear ${s.custName},\n\nThank you for shopping with ${db.shopName}!\n\nInvoice: ${s.inv}\n` +
+        s.items.map(i => `- ${i.name}${i.imei ? ' (' + i.imei + ')' : ''} x${i.qty}: ${formatRs(i.qty * i.price)}`).join('\n') +
+        `\n\nNet Total: ${formatRs(s.net)}\nPaid: ${formatRs(s.paid)}` + (s.due > 0 ? `\nBalance Due: ${formatRs(s.due)}` : '') +
+        `\n\nWe look forward to serving you again.\n\nBest regards,\n${db.shopName}`;
+      waDialog('Send Bill on WhatsApp', s.custPhone || '', t);
+    }
+
+    /* ---------- sales history & returns ---------- */
+    function renderSales() {
+      $("#salesBody").innerHTML = db.sales.length ? db.sales.map((s) => {
+        const itemsHtml = s.items.map(i => { const ret = i.returnedQty || 0, active = Math.max(0, i.qty - ret);
+          return `<span class="item-tag">${esc(i.name)}: taken <strong>${i.qty}</strong>${ret > 0 ? ` (ret ${ret}, net ${active})` : ""}</span>`; }).join(" ");
+        return `<tr>
+          <td>${esc(s.inv)}</td><td>${new Date(s.date).toLocaleDateString()}</td><td>${esc(s.custName)}</td><td>${itemsHtml}</td>
+          <td><strong>${formatRs(s.net)}</strong></td><td>${formatRs(s.paid)}</td><td><strong>${formatRs(s.due)}</strong></td><td>${esc(s.status)}</td>
+          <td class="row-actions">
+            <button class="small" onclick="showReceipt('${s.id}')">Receipt</button>
+            ${s.status !== "Returned" ? `<button class="warn small" onclick="openPartialReturn('${s.id}')">Partial Return</button>` : ""}
+            ${s.status !== "Returned" ? `<button class="danger small" onclick="returnSale('${s.id}')">Return All</button>` : ""}
+          </td></tr>`; }).join("") : `<tr><td colspan="9" class="empty">No sales yet.</td></tr>`;
+    }
+    function openPartialReturn(saleId) {
+      const s = db.sales.find(x => String(x.id) === String(saleId)); if (!s) return;
+      const panel = $("#partialReturnPanel"); panel.classList.remove("hidden");
+      const rowsHtml = s.items.map((item, itemIdx) => {
+        const alreadyRet = item.returnedQty || 0, maxReturnable = Math.max(0, item.qty - alreadyRet);
+        return `<tr><td>${esc(item.name)}</td><td>${item.qty}</td><td>${alreadyRet}</td><td>${formatRs(item.price)}</td>
+          <td><input type="number" id="retQty-${itemIdx}" autocomplete="off" min="0" max="${maxReturnable}" placeholder="0" style="width:75px" ${maxReturnable === 0 ? "disabled" : ""} />
+          <small style="color:var(--muted)">/ max ${maxReturnable}</small></td></tr>`; }).join("");
+      panel.innerHTML = `<h4>Partial Return — Invoice ${esc(s.inv)} (${esc(s.custName)})</h4>
+        <table><thead><tr><th>Item</th><th>Taken</th><th>Already Returned</th><th>Rate</th><th>Return Qty Now</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+        <div class="row-actions" style="margin-top: 12px;"><button class="primary" onclick="applyPartialReturn('${s.id}')">Confirm Return</button>
+        <button onclick="$('#partialReturnPanel').classList.add('hidden')">Cancel</button></div>`;
+    }
+    function applyPartialReturn(saleId) {
+      const s0 = db.sales.find(x => String(x.id) === String(saleId)); if (!s0) return;
+      guard(async () => {
+        const s = JSON.parse(JSON.stringify(s0));
+        let returnedValue = 0, returnedCogs = 0, totalRetNow = 0; const prodChanges = {};
+        s.items.forEach((item, itemIdx) => {
+          const alreadyRet = item.returnedQty || 0, maxReturnable = Math.max(0, item.qty - alreadyRet);
+          const inp = $("#retQty-" + itemIdx);
+          const retNow = Math.min(maxReturnable, Math.max(0, Number(inp ? inp.value : 0)));
+          if (retNow > 0) {
+            item.returnedQty = alreadyRet + retNow; totalRetNow += retNow;
+            returnedValue += retNow * item.price; returnedCogs += retNow * (item.cost || 0);
+            const prod = db.products.find(p => String(p.id) === String(item.id));
+            if (prod) { const cur = prodChanges[prod.id] || { ...prod }; cur.qty += retNow; cur.sold = Math.max(0, (cur.sold || 0) - retNow); prodChanges[prod.id] = cur; }
+          }
+        });
+        if (totalRetNow === 0) return alert("Enter return quantity for at least one item.");
+        s.net = Math.max(0, s.net - returnedValue); s.cogs = Math.max(0, s.cogs - returnedCogs);
+        if (s.due >= returnedValue) s.due -= returnedValue; else { const leftover = returnedValue - s.due; s.due = 0; s.paid = Math.max(0, s.paid - leftover); }
+        const allReturned = s.items.every(i => (i.returnedQty || 0) >= i.qty);
+        s.status = allReturned ? "Returned" : (s.due > 0 ? "Partial Return / Due" : "Partial Return");
+        await put('sale', s); await putMany('product', Object.values(prodChanges));
+        upsertLocal('sales', s); Object.values(prodChanges).forEach(o => upsertLocal('products', o));
+        $("#partialReturnPanel").classList.add("hidden"); renderSales(); toast('Return recorded');
+      });
+    }
+    function returnSale(saleId) {
+      const s0 = db.sales.find(x => String(x.id) === String(saleId)); if (!s0) return;
+      askConfirm(`Return the whole invoice <b>${esc(s0.inv)}</b>? Stock will be added back.`, () => guard(async () => {
+        const s = JSON.parse(JSON.stringify(s0)); const prodChanges = {};
+        s.status = "Returned"; s.net = 0; s.due = 0; s.cogs = 0;
+        s.items.forEach(item => {
+          const unreturned = Math.max(0, item.qty - (item.returnedQty || 0)); item.returnedQty = item.qty;
+          const prod = db.products.find(x => String(x.id) === String(item.id));
+          if (prod && unreturned > 0) { const cur = prodChanges[prod.id] || { ...prod }; cur.qty += unreturned; cur.sold = Math.max(0, (cur.sold || 0) - unreturned); prodChanges[prod.id] = cur; }
+        });
+        await put('sale', s); await putMany('product', Object.values(prodChanges));
+        upsertLocal('sales', s); Object.values(prodChanges).forEach(o => upsertLocal('products', o));
+        renderSales(); toast('Invoice returned');
+      }), 'Yes, Return All');
+    }
+
+    /* ---------- inventory ---------- */
+    function addProduct() {
+      const name = $("#invName").value.trim(), category = $("#invCategory").value, imeiRaw = $("#invImei").value.trim(), pta = $("#invPta").value;
+      const addQty = Number($("#invQty").value || 0), cost = Number($("#invCost").value || 0), price = Number($("#invPrice").value || 0);
+      const warrantyDays = Number($("#invWarranty").value || 0);
+      if (!name) return alert("Enter product/model name.");
+      if (addQty <= 0) return alert("Enter valid quantity.");
+      guard(async () => {
+        const existing = db.products.find(p => (p.name.toLowerCase() === name.toLowerCase() && p.category.toLowerCase() === category.toLowerCase()) || (imeiRaw && p.imei.toLowerCase() === imeiRaw.toLowerCase()));
+        let obj;
+        if (existing) {
+          obj = { ...existing, qty: existing.qty + addQty };
+          if (cost > 0) obj.cost = cost; if (price > 0) obj.price = price; if ($("#invWarranty").value !== "") obj.warrantyDays = warrantyDays; if (pta !== 'N/A') obj.pta = pta;
+        } else {
+          obj = { id: uid(), name, category, imei: imeiRaw || ("SMZ-" + Math.floor(100000 + Math.random() * 900000)), pta, cost, price, qty: addQty, sold: 0, warrantyDays };
+        }
+        await put('product', obj); upsertLocal('products', obj);
+        clearFields(["invName", "invImei", "invCost", "invPrice", "invQty", "invWarranty"]); $("#invPta").value = 'N/A';
+        $("#invName").focus(); renderInventory(); toast(existing ? 'Stock updated' : 'Stock added');
+      });
+    }
+    function renderInventory() {
+      $("#inventoryBody").innerHTML = db.products.length ? db.products.map((p) => `
+        <tr>
+          <td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${esc(p.imei)}</td><td>${ptaBadge(p.pta) || '-'}</td>
+          <td>${formatRs(p.cost)}</td><td><strong>${formatRs(p.price)}</strong></td>
+          <td><strong>${p.qty}</strong></td>
+          <td class="row-actions">
+            <button class="primary small" onclick="editProduct('${p.id}')">Edit</button>
+            <button class="warn small" onclick="reduceProductQty('${p.id}')">-1 Qty</button>
+            <button class="small" onclick="showBarcode('${p.id}')">Barcode</button>
+            <button class="danger small" onclick="deleteProduct('${p.id}')">Remove</button>
+          </td></tr>`).join("") : `<tr><td colspan="8" class="empty">No stock yet. Add your first item above.</td></tr>`;
+    }
+    function editProduct(id) {
+      const p = db.products.find(x => String(x.id) === String(id)); if (!p) return;
+      const ptaOpts = ['N/A', 'PTA Approved', 'Non-PTA', 'Pending / CPID'].map(x => `<option ${p.pta === x ? 'selected' : ''}>${x}</option>`).join('');
+      openModal(`<h3>Edit Item</h3><div class="f">
+        <div><label class="lbl">Name</label><input id="e_name" value="${esc(p.name)}" /></div>
+        <div><label class="lbl">IMEI / Code</label><input id="e_imei" value="${esc(p.imei)}" /></div>
+        <div><label class="lbl">PTA</label><select id="e_pta">${ptaOpts}</select></div>
+        <div><label class="lbl">Cost (Rs.)</label><input id="e_cost" type="number" value="${p.cost}" /></div>
+        <div><label class="lbl">Sale Price (Rs.)</label><input id="e_price" type="number" value="${p.price}" /></div>
+        <div><label class="lbl">Quantity</label><input id="e_qty" type="number" value="${p.qty}" /></div>
+        <div><label class="lbl">Warranty (Days)</label><input id="e_war" type="number" value="${p.warrantyDays || 0}" /></div></div>
+        <div class="acts"><button onclick="closeModal()">Cancel</button><button class="success" id="e_save">Save</button></div>`);
+      $('#e_save').onclick = () => {
+        const name = $('#e_name').value.trim(); if (!name) return toast('Name likho');
+        const obj = { ...p, name, imei: $('#e_imei').value.trim() || p.imei, pta: $('#e_pta').value, cost: +$('#e_cost').value || 0, price: +$('#e_price').value || 0, qty: Math.max(0, +$('#e_qty').value || 0), warrantyDays: +$('#e_war').value || 0 };
+        closeModal(); guard(async () => { await put('product', obj); upsertLocal('products', obj); renderInventory(); toast('Saved'); });
+      };
+    }
+    function reduceProductQty(id) {
+      const p = db.products.find(x => String(x.id) === String(id)); if (!p) return;
+      if (p.qty > 1) guard(async () => { const o = { ...p, qty: p.qty - 1 }; await put('product', o); upsertLocal('products', o); renderInventory(); });
+      else deleteProduct(id);
+    }
+    function deleteProduct(id) {
+      const p = db.products.find(x => String(x.id) === String(id)); if (!p) return;
+      askConfirm(`Remove <b>${esc(p.name)}</b> (${esc(p.imei)}) from inventory?`, () => guard(async () => {
+        await del('product', id); db.products = db.products.filter(x => String(x.id) !== String(id)); renderInventory(); toast('Item removed');
+      }));
+    }
+    function showBarcode(id) {
+      const p = db.products.find(x => String(x.id) === String(id)); if (!p) return;
+      $("#barcodePreview").innerHTML = `<div class="card" style="display:inline-block; background:#fff; color:#000; text-align:center;">
+        <strong style="color:#000">${esc(db.shopName)}</strong><br/><small style="color:#000">${esc(p.name)} — ${formatRs(p.price)}</small><br/>
+        <div style="font-family:'Libre Barcode 39', monospace; letter-spacing:4px; font-size:28px; margin:6px 0; color:#000">*${esc(p.imei)}*</div>
+        <code style="color:#000">${esc(p.imei)}</code></div>`;
+    }
+
+    /* ---------- accounts / khata ---------- */
+    let acctList = [];
+    function renderAccounts() {
+      const map = new Map();
+      db.sales.filter(s => s.status !== "Returned" && s.due > 0).forEach(s => {
+        const key = s.custName.toLowerCase() + "|" + (s.custPhone || "");
+        const prev = map.get(key) || { name: s.custName, phone: s.custPhone || "", due: 0, invoices: [] };
+        prev.due += s.due; prev.invoices.push(s); map.set(key, prev);
+      });
+      acctList = [...map.values()];
+      $("#accountsBody").innerHTML = acctList.length ? acctList.map((a, i) => `
+        <tr><td>${esc(a.name)}</td><td>${esc(a.phone) || "-"}</td><td><strong>${formatRs(a.due)}</strong></td>
+        <td class="row-actions"><button class="primary small" onclick="collectDue(${i})">Receive Payment</button>
+        <button class="success small" onclick="acctWA(${i})">💬 WhatsApp</button></td></tr>`).join("")
+        : `<tr><td colspan="4" class="empty">No pending due balances.</td></tr>`;
+    }
+    function acctWA(i) {
+      const a = acctList[i]; if (!a) return;
+      const t = `Assalam-o-Alaikum,\nDear ${a.name},\n\nHope you are doing well. This is a gentle reminder from *${db.shopName}* regarding your pending balance of *${formatRs(a.due)}*:\n` +
+        a.invoices.map(s => `- ${s.inv} (${new Date(s.date).toLocaleDateString()}): ${formatRs(s.due)}`).join('\n') +
+        `\n\nKindly clear your due amount at your earliest convenience. Thank you for your trust and continued support!\n\nWarm regards,\n*${db.shopName}*`;
+      waDialog('Payment Reminder', a.phone, t);
+    }
+    function collectDue(i) {
+      const a = acctList[i]; if (!a) return;
+      askAmount('Receive Payment', `${esc(a.name)} — Total Due: <b>${formatRs(a.due)}</b>. Enter received amount (full or partial):`, (amt) => guard(async () => {
+        let left = Math.min(amt, a.due); const changed = [];
+        a.invoices.forEach(s0 => {
+          if (left <= 0) return;
+          const s = { ...s0 }, take = Math.min(s.due, left);
+          s.due -= take; s.paid += take; left -= take;
+          if (s.due === 0 && s.status === "Credit / Khata") s.status = "Completed";
+          changed.push(s);
+        });
+        await putMany('sale', changed); changed.forEach(o => upsertLocal('sales', o));
+        renderAccounts(); renderDashboard(); toast(`Received ${formatRs(Math.min(amt, a.due))} from ${a.name}. Remaining due: ${formatRs(a.due - Math.min(amt, a.due))}`);
+      }));
+    }
+
+    /* ---------- purchases & buyback ---------- */
+    function addPurchase() {
+      const party = $("#purParty").value.trim(), item = $("#purItem").value.trim(), amount = Number($("#purAmount").value || 0);
+      if (!party || !item) return alert("Party aur item likho.");
+      guard(async () => {
+        const o = { id: uid(), ts: Date.now(), date: new Date().toISOString(), type: $("#purType").value, party, item, amount };
+        await put('purchase', o); upsertLocal('purchases', o);
+        clearFields(["purParty", "purItem", "purAmount"]); renderPurchases(); toast('Recorded');
+      });
+    }
+    function renderPurchases() {
+      $("#purchasesBody").innerHTML = db.purchases.length ? db.purchases.map(p => `
+        <tr><td>${p.date ? new Date(p.date).toLocaleDateString() : '-'}</td><td>${esc(p.type)}</td><td>${esc(p.party)}</td><td>${esc(p.item)}</td>
+        <td><strong>${formatRs(p.amount)}</strong></td><td><button class="danger small" onclick="delRecord('purchase','purchases','${p.id}')">x</button></td></tr>`).join("")
+        : `<tr><td colspan="6" class="empty">No purchases or buybacks recorded yet.</td></tr>`;
+      const bb = db.purchases.filter(p => p.type === 'Buyback').reduce((s, p) => s + p.amount, 0), sp = db.purchases.filter(p => p.type === 'Supplier').reduce((s, p) => s + p.amount, 0);
+      $("#purchasesTotal").textContent = `Total Buyback: ${formatRs(bb)} | Total Supplier Purchases: ${formatRs(sp)}`;
+    }
+    function delRecord(kind, arr, id) {
+      askConfirm('Delete this record?', () => guard(async () => { await del(kind, id); db[arr] = db[arr].filter(x => String(x.id) !== String(id)); liveRefresh(); toast('Deleted'); }));
+    }
+
+    /* ---------- expenses ---------- */
+    function addExpense() {
+      const reason = $("#expReason").value.trim(), amount = Number($("#expAmount").value || 0);
+      if (!reason || amount <= 0) return alert("Reason aur amount likho.");
+      guard(async () => {
+        const o = { id: uid(), ts: Date.now(), date: new Date().toISOString(), reason, amount };
+        await put('expense', o); upsertLocal('expenses', o);
+        clearFields(["expReason", "expAmount"]); renderExpenses(); toast('Expense added');
+      });
+    }
+    function renderExpenses() {
+      $("#expensesBody").innerHTML = db.expenses.length ? db.expenses.map(e => `
+        <tr><td>${new Date(e.date).toLocaleDateString()}</td><td>${esc(e.reason)}</td><td><strong>${formatRs(e.amount)}</strong></td>
+        <td><button class="danger small" onclick="delRecord('expense','expenses','${e.id}')">x</button></td></tr>`).join("")
+        : `<tr><td colspan="4" class="empty">No expenses yet.</td></tr>`;
+    }
+
+    /* ---------- IMEI & warranty ---------- */
+    function checkImei() {
+      const code = $("#imeiQuery").value.trim().toLowerCase(); if (!code) return;
+      const prod = db.products.find(p => p.imei.toLowerCase() === code);
+      const soldRecord = db.sales.find(s => s.status !== "Returned" && s.items.some(i => String(i.imei).toLowerCase() === code));
+      const out = $("#imeiResult");
+      if (prod) out.innerHTML = `In Stock: <strong>${esc(prod.name)}</strong> ${ptaBadge(prod.pta)} (Qty: ${prod.qty}, Price: ${formatRs(prod.price)}, Warranty: ${prod.warrantyDays || 0} days)`;
+      else if (soldRecord) out.innerHTML = `Sold under Invoice <strong>${esc(soldRecord.inv)}</strong> to <strong>${esc(soldRecord.custName)}</strong> on ${new Date(soldRecord.date).toLocaleDateString()}`;
+      else out.innerHTML = `No record found for IMEI <code>${esc(code)}</code>.`;
+      clearFields(["imeiQuery"]);
+    }
+
+    /* ---------- installments ---------- */
+    function createInstallment() {
+      const name = $("#instName").value.trim(), phone = $("#instPhone").value.trim(), item = $("#instItem").value.trim();
+      const total = Number($("#instTotal").value || 0), advance = Number($("#instAdvance").value || 0), months = Math.max(1, Number($("#instMonths").value || 1));
+      if (!name || total <= 0) return alert("Customer name aur total price likho.");
+      guard(async () => {
+        const monthly = Math.ceil(Math.max(0, total - advance) / months);
+        const o = { id: uid(), ts: Date.now(), date: new Date().toISOString(), name, phone, item, total, advance, months, monthly, payments: [] };
+        await put('installment', o); upsertLocal('installments', o);
+        clearFields(["instName", "instPhone", "instItem", "instTotal", "instAdvance", "instMonths"]); renderInstallments(); toast('Plan created');
+      });
+    }
+    const instReceived = (x) => (x.payments || []).reduce((s, p) => s + p.amount, 0);
+    const instRemaining = (x) => Math.max(0, x.total - x.advance - instReceived(x));
+    function renderInstallments() {
+      $("#installmentsBody").innerHTML = db.installments.length ? db.installments.map(x => {
+        const rem = instRemaining(x);
+        return `<tr><td>${esc(x.name)}<br><small style="color:var(--muted)">${esc(x.phone || '')}</small></td><td>${esc(x.item || '-')}</td>
+          <td>${formatRs(x.total)}</td><td>${formatRs(x.advance)}</td><td>${x.months}</td><td><strong>${formatRs(x.monthly)}</strong></td>
+          <td>${formatRs(instReceived(x))}<br><small style="color:var(--muted)">${(x.payments || []).length} payment(s)</small></td>
+          <td>${rem > 0 ? `<span class="badge b-warn">${formatRs(rem)}</span>` : '<span class="badge b-ok">Completed</span>'}</td>
+          <td class="row-actions">${rem > 0 ? `<button class="primary small" onclick="receiveInstallment('${x.id}')">Receive</button><button class="success small" onclick="instWA('${x.id}')">💬</button>` : ''}
+          <button class="danger small" onclick="delRecord('installment','installments','${x.id}')">x</button></td></tr>`; }).join("")
+        : `<tr><td colspan="9" class="empty">No installment plans yet.</td></tr>`;
+    }
+    function receiveInstallment(id) {
+      const x = db.installments.find(i => String(i.id) === String(id)); if (!x) return;
+      askAmount('Receive Installment', `${esc(x.name)} — Remaining: <b>${formatRs(instRemaining(x))}</b>. Monthly installment is ${formatRs(x.monthly)}.`, (amt) => guard(async () => {
+        const o = { ...x, payments: [...(x.payments || []), { date: new Date().toISOString(), amount: Math.min(amt, instRemaining(x)) }] };
+        await put('installment', o); upsertLocal('installments', o); renderInstallments(); toast('Installment received');
+      }), x.monthly);
+    }
+    function instWA(id) {
+      const x = db.installments.find(i => String(i.id) === String(id)); if (!x) return;
+      const t = `Assalam-o-Alaikum,\nDear ${x.name},\n\nThis is a gentle reminder from *${db.shopName}* about your installment plan${x.item ? ' for ' + x.item : ''}.\n\nMonthly installment: *${formatRs(x.monthly)}*\nReceived so far: ${formatRs(instReceived(x))}\nRemaining balance: *${formatRs(instRemaining(x))}*\n\nKindly pay your installment at your earliest convenience. Thank you for your trust and support!\n\nWarm regards,\n*${db.shopName}*`;
+      waDialog('Installment Reminder', x.phone || '', t);
+    }
+
+    /* ---------- settings ---------- */
+    function renderSettings() {
+      $("#cfgShopName").value = db.shopName;
+      $("#cfgExpiryDate").value = db.license.expiryDate || "";
+      const c = getCfg(); $("#cfgSbUrl").value = c.url; $("#cfgSbKey").value = c.key;
+      $("#connNote").textContent = SUPABASE_URL ? 'Is file mein links built-in hain (login screen par kisi se links nahi maange jate).' : 'Abhi links sirf is device par saved hain. "Download website file" se built-in wali file bana ke share karo.';
+      $("#staffBody").innerHTML = db.staff.length ? db.staff.map(s => `
+        <tr><td>${esc(s.email)}</td>
+        <td><select onchange="setStaffRole('${esc(s.email)}',this.value)"><option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Admin</option><option value="cashier" ${s.role === 'cashier' ? 'selected' : ''}>Cashier</option></select></td>
+        <td>${s.email === me ? '<small style="color:var(--muted)">(you)</small>' : `<button class="danger small" onclick="removeStaff('${esc(s.email)}')">x</button>`}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="empty">No staff yet.</td></tr>`;
+    }
+    function saveSettings() {
+      const name = $("#cfgShopName").value.trim() || "SHALMAN MOBILE ZONE";
+      guard(async () => { db.shopName = name; await putSetting(); $("#headerShopName").textContent = name; $("#loginShopName").textContent = name; toast("Saved settings for " + name); });
+    }
+    function addStaff() {
+      const email = $('#staffEmail').value.trim().toLowerCase(), role = $('#staffRole').value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Sahi email likho.');
+      guard(async () => { const o = { id: email, email, role }; await put('staff', o); upsertLocal('staff', o); $('#staffEmail').value = ''; renderSettings(); toast('Staff saved'); });
+    }
+    function setStaffRole(email, role) {
+      const s = db.staff.find(x => x.email === email); if (!s) return;
+      if (email === me && role !== 'admin' && db.staff.filter(x => x.role === 'admin').length <= 1) { toast('Kam az kam ek Admin hona zaroori hai.'); renderSettings(); return; }
+      guard(async () => { const o = { ...s, role }; await put('staff', o); upsertLocal('staff', o); toast('Role updated'); });
+    }
+    function removeStaff(email) {
+      askConfirm(`Remove <b>${esc(email)}</b> from the staff list? (They will become a Cashier.)`, () => guard(async () => { await del('staff', email); db.staff = db.staff.filter(x => x.email !== email); renderSettings(); }));
+    }
+
+    boot();
+  </script>
+</body>
+</html>
